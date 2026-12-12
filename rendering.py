@@ -61,18 +61,19 @@ class Rendering:
     def begin_frame(self):
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
 
-    def painters_algorithm(self, cx, cy, cz, yaw, pitch, world, entities, mobs):
+    def painters_algorithm(self, cx, cy, cz, yaw, pitch, chunks, entities, mobs):
         # 이름은 기존 코드와 맞춰뒀지만, 실제 앞/뒤 정렬은
         # glEnable(GL_DEPTH_TEST)로 GPU의 Z-buffer가 처리합니다.
-        for x, y, z in world.blocks:
-            kind = world.blocks2[(x, y, z)]
+        for chunk in chunks:
+            for x, y, z in chunk.blocks:
+                kind = chunk.get_kind((x, y, z))
 
-            for (dx, dy, dz), idx, face_name in FACE_DEFS:
-                if world.has((x + dx, y + dy, z + dz)):
-                    continue  # 이웃 블록에 가려진 면은 그리지 않음
+                for (dx, dy, dz), idx, face_name in FACE_DEFS:
+                    if chunk.has((x + dx, y + dy, z + dz)):
+                        continue  # 이웃 블록에 가려진 면은 그리지 않음
 
-                tex_id = texture.get_texture(kind, face_name)
-                self._draw_face(cx, cy, cz, yaw, pitch, x, y, z, idx, tex_id)
+                    tex_id = texture.get_texture(kind, face_name)
+                    self._draw_face(cx, cy, cz, yaw, pitch, x, y, z, idx, tex_id)
 
         for entity in entities:
             for face, face_name in entity.faces:

@@ -38,8 +38,8 @@ render.set_projection(player.camera.fov)
 ui = UI(WIDTH, HEIGHT)
 clock = pygame.time.Clock()
 
-for i in range(7):
-    for j in range(7):
+for i in range(-64, 65):
+    for j in range(-64, 65):
         world.add((i, 0, j), 'grass')
 
 player.spawn(world, keep_inventory= True)
@@ -104,7 +104,7 @@ while 1:
     hover_hit, _ = raycast.raycast(player.cx, player.cy, player.cz, player.camera.yaw, player.camera.pitch, world, max_dist=10.0)
 
     render.begin_frame()
-    render.painters_algorithm(player.cx, player.cy, player.cz, player.camera.yaw, player.camera.pitch, world, entities, mobs)
+    render.painters_algorithm(player.cx, player.cy, player.cz, player.camera.yaw, player.camera.pitch, world.get_visible_chunks(player.pos), entities, mobs)
 
     if hover_hit is not None:
         render.draw_block_wireframe(player.cx, player.cy, player.cz, player.camera.yaw, player.camera.pitch, hover_hit)
