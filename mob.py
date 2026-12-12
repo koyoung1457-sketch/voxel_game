@@ -15,16 +15,18 @@ class Follower:
         self.kind = "follower"
 
     def move(self, player):
-        if np.linalg.norm((self.rect.pos-player.pos)[[0, 2]]) < 5:
-            self.yaw, _ = math3.look_at(self.rect.pos, player.pos)
-            self.find = True
-        else:
-            self.find = False
+        # 수평 거리 기준으로 추적하고, 플레이어와 겹치지 않도록 가까우면 멈춥니다.
+        dx = player.x - self.rect.x
+        dz = player.z - self.rect.z
+        distance = math.hypot(dx, dz)
+        # 너무 가까이 붙으면 시야 아래로 들어가므로 약 2블록 거리를 유지합니다.
+        self.find = 2.0 < distance < 5.0
         if self.find:
-            self.dx = math.sin(self.yaw) * self.speed
-            self.dz = math.cos(self.yaw) * self.speed
+            self.yaw = math.atan2(dx, dz)
+            self.dx = dx / distance * self.speed
+            self.dz = dz / distance * self.speed
         else:
-            self.dx, self.dz= 0, 0
+            self.dx = self.dz = 0
 
     def update(self, world, dt, gravity):
         blocks = math3.get_nearby_blocks(world, self.rect)
@@ -84,23 +86,27 @@ class Follower:
     def jump(self):
         if self.on_ground:
             self.dy = self.jump_speed
+            self.on_ground = False
 
     @property
     def _local_vertical(self):
         return np.array([
-            (-0.2, -0.2, -0.2),  # 0
-            (+0.2, -0.2, -0.2),  # 1
-            (+0.2, +0.2, -0.2),  # 2
-            (-0.2, +0.2, -0.2),  # 3
-            (-0.2, -0.2, +0.2),  # 4
-            (+0.2, -0.2, +0.2),  # 5
-            (+0.2, +0.2, +0.2),  # 6
-            (-0.2, +0.2, +0.2),  # 7
+            (-0.5, -0.5, -0.5),  # 0
+            (+0.5, -0.5, -0.5),  # 1
+            (+0.5, +0.5, -0.5),  # 2
+            (-0.5, +0.5, -0.5),  # 3
+            (-0.5, -0.5, +0.5),  # 4
+            (+0.5, -0.5, +0.5),  # 5
+            (+0.5, +0.5, +0.5),  # 6
+            (-0.5, +0.5, +0.5),  # 7
         ])
 
     @property
     def verticals(self):
-        return self._local_vertical + math3.rotation_matrix(self.yaw, self.pitch) @ self.rect.pos
+        # EntityRect.y는 발 위치이므로, 작은 모델은 몸통 중앙(y + 0.5)을 기준으로 회전합니다.
+        center = self.rect.pos + np.array([0.0, self.rect.height / 2, 0.0])
+        rotation = math3.rotation_matrix(self.yaw, self.pitch)
+        return self._local_vertical @ rotation.T + center
     
     @property
     def faces(self):

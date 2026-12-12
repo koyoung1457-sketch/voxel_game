@@ -110,13 +110,14 @@ def load_all_textures():
             if not os.path.exists(resource_path(path)):
                 print(f"[texture] 이미지가 없어서 누락 텍스처로 대체합니다: {kind}/{face_key} -> {path}")
                 continue
+            _texture_entity_cache[(kind, face_key)] = _load_gl_texture(path)
     for kind, faces in blocks.MOB_TEXTURES.items():
         for face_key, path in faces.items():
             if not os.path.exists(resource_path(path)):
                 print(f"[texture] 이미지가 없어서 누락 텍스처로 대체합니다: {kind}/{face_key} -> {path}")
                 continue
 
-            _texture_entity_cache[(kind, face_key)] = _load_gl_texture(path)
+            _texture_mob_cache[(kind, face_key)] = _load_gl_texture(path)
     for kind, path in blocks.ITEM_TEXTURE.items():
         if not os.path.exists(resource_path(path)):
             print(f"[texture] 아이템 이미지가 없어서 누락 텍스처로 대체합니다: {kind} -> {path}")

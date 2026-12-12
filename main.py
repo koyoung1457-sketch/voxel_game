@@ -32,7 +32,7 @@ gravity = 25
 player = Player()
 world = World()
 entities = []
-mobs = [Mob.Follower(6, 6, 1)]
+mobs = [Mob.Follower(0, 0.5, 3)]
 render = Rendering(WIDTH, HEIGHT)
 render.set_projection(player.camera.fov)
 ui = UI(WIDTH, HEIGHT)
@@ -92,6 +92,7 @@ while 1:
             continue
 
     for mob in mobs:
+        mob.move(player)
         mob.update(world, dt, gravity)
         if mob.rect.y  <-50:
             mobs.remove(mob)
@@ -104,7 +105,7 @@ while 1:
     hover_hit, _ = raycast.raycast(player.cx, player.cy, player.cz, player.camera.yaw, player.camera.pitch, world, max_dist=10.0)
 
     render.begin_frame()
-    render.painters_algorithm(player.cx, player.cy, player.cz, player.camera.yaw, player.camera.pitch, world.get_visible_chunks(player.pos), entities, mobs)
+    render.painters_algorithm(player.cx, player.cy, player.cz, player.camera.yaw, player.camera.pitch, world, world.get_visible_chunks(player.pos), entities, mobs)
 
     if hover_hit is not None:
         render.draw_block_wireframe(player.cx, player.cy, player.cz, player.camera.yaw, player.camera.pitch, hover_hit)

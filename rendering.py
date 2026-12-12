@@ -1,4 +1,5 @@
 import math, pygame
+import numpy as np
 from OpenGL.GL import *
 from OpenGL.GLU import gluPerspective
 
@@ -40,6 +41,9 @@ class Rendering:
     def __init__(self, width, height):
         self.width = width
         self.height = height
+        self.chunk_lists = {}
+        self.ui_texture = None
+        self.ui_texture_size = None
 
         glEnable(GL_DEPTH_TEST)
         glClearColor(94 / 255, 194 / 255, 209 / 255, 1.0)
@@ -61,19 +65,32 @@ class Rendering:
     def begin_frame(self):
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
 
-    def painters_algorithm(self, cx, cy, cz, yaw, pitch, chunks, entities, mobs):
-        # 이름은 기존 코드와 맞춰뒀지만, 실제 앞/뒤 정렬은
-        # glEnable(GL_DEPTH_TEST)로 GPU의 Z-buffer가 처리합니다.
+    def painters_algorithm(self, cx, cy, cz, yaw, pitch, world, chunks, entities, mobs):
+        self._active_world = world
+        dirty = world.dirty_chunks
+        visible_positions = {chunk.pos for chunk in chunks}
+        for pos in dirty.intersection(visible_positions):
+            old = self.chunk_lists.pop(pos, None)
+            if old is not None:
+                glDeleteLists(old, 1)
+
         for chunk in chunks:
-            for x, y, z in chunk.blocks:
-                kind = chunk.get_kind((x, y, z))
+            if chunk.pos not in self.chunk_lists:
+                self.chunk_lists[chunk.pos] = self._compile_chunk(chunk)
 
-                for (dx, dy, dz), idx, face_name in FACE_DEFS:
-                    if chunk.has((x + dx, y + dy, z + dz)):
-                        continue  # 이웃 블록에 가려진 면은 그리지 않음
+        # 기존 좌표 변환(R @ (position - camera))을 OpenGL 행렬로 적용합니다.
+        rotation = math3.rotation_matrix(yaw, pitch)
+        transform = np.eye(4, dtype=np.float32)
+        transform[:3, :3] = np.diag((1.0, 1.0, -1.0)) @ rotation
+        transform[:3, 3] = -transform[:3, :3] @ np.array((cx, cy, cz), dtype=np.float32)
+        glMatrixMode(GL_MODELVIEW)
+        glLoadMatrixf(transform.T.copy())
 
-                    tex_id = texture.get_texture(kind, face_name)
-                    self._draw_face(cx, cy, cz, yaw, pitch, x, y, z, idx, tex_id)
+        for chunk in chunks:
+            glCallList(self.chunk_lists[chunk.pos])
+        world.dirty_chunks.difference_update(visible_positions)
+
+        glLoadIdentity()
 
         for entity in entities:
             for face, face_name in entity.faces:
@@ -84,6 +101,21 @@ class Rendering:
             for face, face_name in mob.faces:
                 tex_id = texture.get_texture(mob.kind, face_name, mob=True)
                 self._draw_mob_face(cx, cy, cz, yaw, pitch, face, mob.verticals, tex_id)
+
+    def _compile_chunk(self, chunk):
+        list_id = glGenLists(1)
+        glNewList(list_id, GL_COMPILE)
+        for x, y, z in chunk.blocks:
+            kind = chunk.get_kind((x, y, z))
+            wx, wy, wz = chunk.pos[0] * 16 + x, chunk.pos[1] * 16 + y, chunk.pos[2] * 16 + z
+            for (dx, dy, dz), idx, face_name in FACE_DEFS:
+                neighbor = (wx + dx, wy + dy, wz + dz)
+                if self._active_world.has(neighbor):
+                    continue
+                tex_id = texture.get_texture(kind, face_name)
+                self._draw_face(0, 0, 0, 0, 0, wx, wy, wz, idx, tex_id)
+        glEndList()
+        return list_id
 
     def _draw_entity_face(self, cx, cy, cz, yaw, pitch, face, verticals, tex_id):
         if tex_id is not None:
@@ -151,14 +183,14 @@ class Rendering:
         glBegin(GL_QUADS)
         for (u, vv), i in zip(FACE_UV, idx):
             vx, vy, vz = v[i]
-            cxs, cys, czs = math3.world_to_screen(cx, cy, cz, vx, vy, vz, yaw, pitch)
+            cxs, cys, czs = vx, vy, vz
 
             if tex_id is not None:
                 glTexCoord2f(u, vv)
 
             # math3의 카메라 좌표계는 "카메라 앞 = +z" 인데
             # OpenGL 기본 카메라는 "카메라 앞 = -z" 이므로 z 부호만 뒤집어줍니다.
-            glVertex3f(cxs, cys, -czs)
+            glVertex3f(cxs, cys, czs)
         glEnd()
 
     def draw_block_wireframe(self, cx, cy, cz, yaw, pitch, block_pos, color=(0, 0, 0)):
@@ -198,18 +230,23 @@ class Rendering:
         width, height = surface.get_size()
         image_data = pygame.image.tostring(surface, "RGBA", True)
 
-        # UI 텍스처를 임시로 생성
-        tex_id = glGenTextures(1)
-        glBindTexture(GL_TEXTURE_2D, tex_id)
-
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
-
-        glTexImage2D(
-            GL_TEXTURE_2D, 0, GL_RGBA,
-            width, height, 0,
-            GL_RGBA, GL_UNSIGNED_BYTE, image_data
-        )
+        if self.ui_texture is None:
+            self.ui_texture = glGenTextures(1)
+            glBindTexture(GL_TEXTURE_2D, self.ui_texture)
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
+            self.ui_texture_size = (width, height)
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
+                         GL_RGBA, GL_UNSIGNED_BYTE, image_data)
+        else:
+            glBindTexture(GL_TEXTURE_2D, self.ui_texture)
+            if self.ui_texture_size != (width, height):
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
+                             GL_RGBA, GL_UNSIGNED_BYTE, image_data)
+                self.ui_texture_size = (width, height)
+            else:
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height,
+                                GL_RGBA, GL_UNSIGNED_BYTE, image_data)
 
         # 2D 좌표계로 전환
         glMatrixMode(GL_PROJECTION)
@@ -259,4 +296,4 @@ class Rendering:
         glMatrixMode(GL_MODELVIEW)
 
         # 임시 텍스처 삭제
-        glDeleteTextures([tex_id])
+        glBindTexture(GL_TEXTURE_2D, 0)

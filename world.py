@@ -1,18 +1,31 @@
 class World:
     def __init__(self):
         self.chunks = {}
-        self.render_distance=2
+        self.render_distance=5
+        self.dirty_chunks = set()
 
     def add(self, pos, kind):
         cpos, bpos = self.get_chunk(pos)
         if not self.has_chunk(cpos):
             self.chunks[cpos] = Chunk(cpos)
         self.chunks[cpos].add(bpos, kind)
+        self._mark_chunk_and_edges_dirty(cpos, bpos)
 
     def remove(self, pos):
         cpos, bpos = self.get_chunk(pos)
         if self.has_chunk(cpos):
             self.chunks[cpos].remove(bpos)
+            self._mark_chunk_and_edges_dirty(cpos, bpos)
+
+    def _mark_chunk_and_edges_dirty(self, cpos, bpos):
+        self.dirty_chunks.add(cpos)
+        for axis, coord in enumerate(bpos):
+            if coord in (0, 15):
+                neighbor = list(cpos)
+                neighbor[axis] += -1 if coord == 0 else 1
+                neighbor = tuple(neighbor)
+                if neighbor in self.chunks:
+                    self.dirty_chunks.add(neighbor)
 
     def has(self, pos):
         cpos, bpos = self.get_chunk(pos)
