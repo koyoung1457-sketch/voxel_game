@@ -41,3 +41,25 @@ def world_to_screen(cx, cy, cz, x,  y, z, yaw, pitch):
     pos = R @ pos
 
     return tuple(pos)
+
+def get_nearby_blocks(world, rect):
+    blocks = []
+
+    min_x = math.floor(rect.x - rect.width / 2) - 1
+    max_x = math.ceil(rect.x + rect.width / 2) + 1
+
+    min_y = math.floor(rect.y) - 1
+    max_y = math.ceil(rect.y + rect.height) + 1
+
+    min_z = math.floor(rect.z - rect.depth / 2) - 1
+    max_z = math.ceil(rect.z + rect.depth / 2) + 1
+
+    for x in range(min_x, max_x + 1):
+        for y in range(min_y, max_y + 1):
+            for z in range(min_z, max_z + 1):
+                pos = (x, y, z)
+
+                if world.has(pos):
+                    blocks.append(pos)
+
+    return blocks

@@ -1,4 +1,5 @@
 import math
+import math3
 from rect3 import *
 
 class Block:
@@ -14,7 +15,7 @@ class Block:
         dt /= steps
 
         for _ in range(steps):
-            blocks = world.blocks
+            blocks = math3.get_nearby_blocks(world, self.rect)
             # ---------------- X축 ----------------
             self.rect.x += self.vx * dt
 

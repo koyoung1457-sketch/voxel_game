@@ -1,5 +1,7 @@
 import pygame
 import math
+
+import math3
 from camera import Camera
 from rect3 import *
 import entity
@@ -116,7 +118,7 @@ class Player:
         dt /= steps
 
         for _ in range(steps):
-            blocks = world.blocks
+            blocks = math3.get_nearby_blocks(world, self.rect)
             # ---------------- X축 ----------------
             self.rect.x += self.vx * dt
 

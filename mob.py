@@ -27,7 +27,7 @@ class Follower:
             self.dx, self.dz= 0, 0
 
     def update(self, world, dt, gravity):
-        blocks = world.blocks
+        blocks = math3.get_nearby_blocks(world, self.rect)
         # ---------------- X축 ----------------
         self.rect.x += self.dx * dt
 
