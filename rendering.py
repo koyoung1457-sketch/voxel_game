@@ -90,8 +90,6 @@ class Rendering:
             glCallList(self.chunk_lists[chunk.pos])
         world.dirty_chunks.difference_update(visible_positions)
 
-        glLoadIdentity()
-
         for entity in entities:
             for face, face_name in entity.faces:
                 tex_id = texture.get_texture(entity.kind, face_name, entity=True)
@@ -101,6 +99,9 @@ class Rendering:
             for face, face_name in mob.faces:
                 tex_id = texture.get_texture(mob.kind, face_name, mob=True)
                 self._draw_mob_face(cx, cy, cz, yaw, pitch, face, mob.verticals, tex_id)
+
+        # 블록·엔티티·몹 모두 같은 카메라 행렬로 그렸으므로 다음 프레임을 위해 초기화합니다.
+        glLoadIdentity()
 
     def _compile_chunk(self, chunk):
         list_id = glGenLists(1)
@@ -130,12 +131,11 @@ class Rendering:
         glBegin(GL_QUADS)
         for (u, vv), i in zip(FACE_UV, face):
             vx, vy, vz = verticals[i]
-            cxs, cys, czs = math3.world_to_screen(cx, cy, cz,  vx, vy, vz, yaw, pitch)
 
             if tex_id is not None:
                 glTexCoord2f(u, vv)
 
-            glVertex3f(cxs, cys, -czs)
+            glVertex3f(vx, vy, vz)
         glEnd()
 
     def _draw_mob_face(self, cx, cy, cz, yaw, pitch, face, verticals, tex_id):
@@ -151,12 +151,11 @@ class Rendering:
         glBegin(GL_QUADS)
         for (u, vv), i in zip(FACE_UV, face):
             vx, vy, vz = verticals[i]
-            cxs, cys, czs = math3.world_to_screen(cx, cy, cz,  vx, vy, vz, yaw, pitch)
 
             if tex_id is not None:
                 glTexCoord2f(u, vv)
 
-            glVertex3f(cxs, cys, -czs)
+            glVertex3f(vx, vy, vz)
         glEnd()
 
     def _draw_face(self, cx, cy, cz, yaw, pitch, x, y, z, idx, tex_id):

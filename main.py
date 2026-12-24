@@ -5,6 +5,7 @@ import raycast
 import texture
 from player import Player
 from world import World
+from terrain import generate_terrain
 from rendering import Rendering
 from rect3 import *
 import entity as Entity
@@ -38,9 +39,7 @@ render.set_projection(player.camera.fov)
 ui = UI(WIDTH, HEIGHT)
 clock = pygame.time.Clock()
 
-for i in range(-64, 65):
-    for j in range(-64, 65):
-        world.add((i, 0, j), 'grass')
+generate_terrain(world, radius=48, seed=0)
 
 player.spawn(world, keep_inventory= True)
 
