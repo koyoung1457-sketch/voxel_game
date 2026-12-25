@@ -31,7 +31,7 @@ def terrain_height(x, z, seed=0):
     return max(2, int(round(7 + broad + medium + detail)))
 
 
-def generate_terrain(world, radius=48, seed=0):
+def generate_terrain(world, radius=48, seed=0, on_progress=None):
     """Fill a square area centered on the origin with grass, dirt, and stone."""
     for x in range(-radius, radius + 1):
         for z in range(-radius, radius + 1):
@@ -44,3 +44,5 @@ def generate_terrain(world, radius=48, seed=0):
                 else:
                     kind = "stone"
                 world.add((x, y, z), kind)
+        if on_progress is not None:
+            on_progress((x + radius + 1) / (2 * radius + 1))

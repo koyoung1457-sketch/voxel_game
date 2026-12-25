@@ -65,6 +65,14 @@ class Rendering:
     def begin_frame(self):
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
 
+    def prepare_spawn(self, world, chunks, on_progress):
+        self._active_world = world
+        chunks = list(chunks)
+        for i, chunk in enumerate(chunks, 1):
+            self.chunk_lists[chunk.pos] = self._compile_chunk(chunk)
+            world.dirty_chunks.discard(chunk.pos)
+            on_progress(i / len(chunks))
+
     def painters_algorithm(self, cx, cy, cz, yaw, pitch, world, chunks, entities, mobs):
         self._active_world = world
         dirty = world.dirty_chunks

@@ -1,4 +1,5 @@
 BLOCKS = {"dirt", "grass", "stone", "oak_log"}
+FOLLOWER_EGG = "follower_spawn_egg"
 
 DIRT = "textures/dirt.png"
 GRASS_TOP = "textures/grass_top.png"
@@ -50,7 +51,8 @@ ITEM_TEXTURE = {
     "dirt": DIRT,
     "grass": GRASS_SIDE,
     "stone": STONE,
-    "oak_log": OAK_LOG_TOP
+    "oak_log": OAK_LOG_TOP,
+    FOLLOWER_EGG: "textures/follower_spawn_egg.png",
 }
 
 MOB_TEXTURES = {

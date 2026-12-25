@@ -2,7 +2,9 @@ import pygame
 import math
 
 import math3
+from blocks import BLOCKS, FOLLOWER_EGG
 from camera import Camera
+from mob import Follower
 from rect3 import *
 import entity
 
@@ -25,7 +27,7 @@ class Player:
             entity.Item('grass', 5),
             entity.Item('stone', 5),
             entity.Item('oak_log', 5),
-            entity.Item(None, 0),
+            entity.Item(FOLLOWER_EGG, 5),
             entity.Item(None, 0),
             entity.Item(None, 0),
             entity.Item(None, 0),
@@ -172,6 +174,17 @@ class Player:
                         self.rect.y = rect.bottom - self.rect.height
                         self.vy = 0
 
+    @staticmethod
+    def _spawn_overlap(world, rect):
+        # Only unit blocks with centers near the bounding box can overlap it.
+        for x in range(math.floor(rect.left), math.ceil(rect.right) + 1):
+            for y in range(math.floor(rect.bottom), math.ceil(rect.top) + 1):
+                for z in range(math.floor(rect.front), math.ceil(rect.back) + 1):
+                    pos = (x, y, z)
+                    if world.has(pos) and rect.colliderect(block_rect(pos)):
+                        return True
+        return False
+
     def _collides(self, world, x, y, z):
         test = EntityRect(
             x, y, z,
@@ -180,11 +193,7 @@ class Player:
             self.rect.depth
         )
 
-        for block in world.blocks:
-            if test.colliderect(block_rect(block)):
-                return True
-
-        return False
+        return self._spawn_overlap(world, test)
 
     def _has_ground(self, world, x, y, z):
         feet = EntityRect(
@@ -192,11 +201,7 @@ class Player:
             self.rect.width, 0.1, self.rect.depth
         )
 
-        for block in world.blocks:
-            if feet.colliderect(block_rect(block)):
-                return True
-
-        return False
+        return self._spawn_overlap(world, feet)
 
     def find_free_spawn(self, world, radius=8, step=0.5):
         """spawn_pos에서 가장 가까운, 블록과 겹치지 않는 위치를 찾는다"""
@@ -229,6 +234,28 @@ class Player:
     @property
     def now_block(self):
         return self.inventory[self.inventory_idx].kind
+
+    def use_item(self, world, hit, place, mobs):
+        """우클릭으로 소환 또는 설치에 성공했을 때만 아이템을 소모한다."""
+        item = self.inventory[self.inventory_idx]
+        if hit is None or item.count <= 0:
+            return False
+        if item.kind == FOLLOWER_EGG:
+            pos = Follower.spawn_position(world, hit, self, mobs)
+            if pos is None:
+                return False
+            follower = Follower(*pos)
+            # 추적 거리 밖에서도 처음에는 소환한 플레이어를 바라본다.
+            follower.yaw = math.atan2(self.x - pos[0], pos[2] - self.z)
+            mobs.append(follower)
+        elif item.kind in BLOCKS:
+            if place is None or world.has(place) or self.rect.colliderect(block_rect(place)):
+                return False
+            world.add(place, item.kind)
+        else:
+            return False
+        self.discount()
+        return True
 
     def discount(self):
         if self.inventory[self.inventory_idx].kind is not None:

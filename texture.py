@@ -87,7 +87,7 @@ def _load_default_texture():
     _default_texture_id = _surface_to_gl_texture(surface)
 
 
-def load_all_textures():
+def load_all_textures(on_step=None):
     """
     blocks.BLOCK_TEXTURES에 적힌 모든 종류(kind)의 텍스처를 미리 읽어들이고,
     누락 텍스처(기본/대체 이미지)도 함께 준비합니다.
@@ -100,6 +100,8 @@ def load_all_textures():
 
     for kind, faces in blocks.BLOCK_TEXTURES.items():
         for face_key, path in faces.items():
+            if on_step is not None:
+                on_step()
             if not os.path.exists(resource_path(path)):
                 print(f"[texture] 이미지가 없어서 누락 텍스처로 대체합니다: {kind}/{face_key} -> {path}")
                 continue
@@ -107,18 +109,24 @@ def load_all_textures():
             _texture_block_cache[(kind, face_key)] = _load_gl_texture(path)
     for kind, faces in blocks.ENTITY_TEXTURES.items():
         for face_key, path in faces.items():
+            if on_step is not None:
+                on_step()
             if not os.path.exists(resource_path(path)):
                 print(f"[texture] 이미지가 없어서 누락 텍스처로 대체합니다: {kind}/{face_key} -> {path}")
                 continue
             _texture_entity_cache[(kind, face_key)] = _load_gl_texture(path)
     for kind, faces in blocks.MOB_TEXTURES.items():
         for face_key, path in faces.items():
+            if on_step is not None:
+                on_step()
             if not os.path.exists(resource_path(path)):
                 print(f"[texture] 이미지가 없어서 누락 텍스처로 대체합니다: {kind}/{face_key} -> {path}")
                 continue
 
             _texture_mob_cache[(kind, face_key)] = _load_gl_texture(path)
     for kind, path in blocks.ITEM_TEXTURE.items():
+        if on_step is not None:
+            on_step()
         if not os.path.exists(resource_path(path)):
             print(f"[texture] 아이템 이미지가 없어서 누락 텍스처로 대체합니다: {kind} -> {path}")
             continue
