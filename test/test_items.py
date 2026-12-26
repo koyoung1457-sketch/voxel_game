@@ -119,6 +119,8 @@ class GameplayTests(unittest.TestCase):
             self.world.add(hit, "stone")
             with patch.object(self.play, "_target", return_value=(hit, None)):
                 self.play._click(1)
+                self.assertTrue(self.world.has(hit))
+                self.play._update_mining(stone.hardness)
             self.assertFalse(self.world.has(hit))
             self.assertEqual(self.world.entities[0].kind, "ore")
             self.player.inventory.clear()

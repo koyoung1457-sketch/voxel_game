@@ -1,6 +1,7 @@
 import pygame
 import texture
 from inventory import HOTBAR_SIZE
+from inventory_ui import InventoryPanel
 from items import ITEMS, ItemType
 
 class UI:
@@ -10,20 +11,34 @@ class UI:
             pygame.SRCALPHA
         )
         self.fnt = pygame.font.SysFont(None, 50)
-        hint_font = pygame.font.Font(font_path, 20)
+        self.inventory_panel = InventoryPanel((width, height), font_path)
+        self.hint_font = pygame.font.Font(font_path, 20)
         self.egg_hints = {}
         for kind, item in ITEMS.items():
             if item.category is ItemType.SPAWN_EGG:
                 self.egg_hints[kind] = {
-                    None: hint_font.render(f"{item.name}  ·  블록을 조준하세요", True, (255, 255, 255)),
-                    True: hint_font.render(f"{item.name}  ·  우클릭으로 소환", True, (145, 255, 195)),
-                    False: hint_font.render(f"{item.name}  ·  블록 위에 공간이 부족해요", True, (255, 170, 160)),
+                    None: self.hint_font.render(f"{item.name}  ·  블록을 조준하세요", True, (255, 255, 255)),
+                    True: self.hint_font.render(f"{item.name}  ·  우클릭으로 소환", True, (145, 255, 195)),
+                    False: self.hint_font.render(f"{item.name}  ·  블록 위에 공간이 부족해요", True, (255, 170, 160)),
                 }
 
     def update(self):
         pass
 
-    def draw(self, inventory, inventory_idx, hp, egg_ready=None):
+    def _draw_mining(self, name, progress):
+        label = self.hint_font.render(name, True, (242, 248, 255))
+        percent = self.hint_font.render(f"{int(progress * 100)}%", True, (103, 233, 192))
+        box = pygame.Rect(0, 0, max(232, label.get_width() + 108), 58)
+        box.midtop = self.width // 2, self.height // 2 + 36
+        pygame.draw.rect(self.surface, (12, 24, 40, 225), box, border_radius=8)
+        self.surface.blit(label, label.get_rect(midleft=(box.left + 14, box.top + 20)))
+        self.surface.blit(percent, percent.get_rect(midright=(box.right - 14, box.top + 20)))
+        bar = pygame.Rect(box.left + 14, box.bottom - 18, box.width - 28, 7)
+        pygame.draw.rect(self.surface, (61, 86, 109), bar, border_radius=3)
+        bar.width = round(progress * bar.width)
+        pygame.draw.rect(self.surface, (103, 233, 192), bar, border_radius=3)
+
+    def draw(self, inventory, inventory_idx, hp, egg_ready=None, mining=None):
         self.surface.fill((0, 0, 0, 0))
 
         # 십자선
@@ -71,7 +86,9 @@ class UI:
         )
 
         selected = inventory[inventory_idx].kind
-        if selected in self.egg_hints:
+        if mining:
+            self._draw_mining(*mining)
+        elif selected in self.egg_hints:
             hint = self.egg_hints[selected][egg_ready]
             box = hint.get_rect(center=(cx, self.height * 17 // 20 - 36))
             pygame.draw.rect(self.surface, (15, 24, 36, 220), box.inflate(28, 14), border_radius=6)

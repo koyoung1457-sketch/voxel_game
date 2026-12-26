@@ -6,6 +6,9 @@ from player import Player
 from terrain import generate_terrain, terrain_height
 
 
+SHADE_HEIGHT = 12  # 나무 꼭대기까지 확인하되 바로 위 청크까지만 참조한다.
+
+
 class World:
     def __init__(self, seed=0, radius=48):
         self.seed = seed
@@ -50,6 +53,11 @@ class World:
 
     def _mark_chunk_and_edges_dirty(self, cpos, bpos):
         self.dirty_chunks.add(cpos)
+        # 잎을 설치하거나 캐면 경계 아래에 있는 지면의 그늘도 다시 계산한다.
+        if bpos[1] < SHADE_HEIGHT:
+            below = (cpos[0], cpos[1] - 1, cpos[2])
+            if below in self.chunks:
+                self.dirty_chunks.add(below)
         for axis, coord in enumerate(bpos):
             if coord in (0, 15):
                 neighbor = list(cpos)
@@ -65,6 +73,13 @@ class World:
     def is_solid(self, pos):
         kind = self.get_kind(pos)
         return kind is not None and BLOCKS[kind].solid
+
+    def under_canopy(self, x, y, z):
+        for dy in range(1, SHADE_HEIGHT + 1):
+            kind = self.get_kind((x, y + dy, z))
+            if kind is not None:
+                return kind.endswith("_leaves")
+        return False
 
     def has_chunk(self, pos):
         return pos in self.chunks

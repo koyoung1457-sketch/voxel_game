@@ -40,6 +40,7 @@ ITEMS = {
 }
 
 EXTRA_ITEMS = {
+    "stick": ItemData("막대기", "textures/stick.png", ItemType.MATERIAL),
     FOLLOWER_EGG: ItemData(
         "Follower 소환 알", "textures/follower_spawn_egg.png",
         ItemType.SPAWN_EGG, mob="follower",

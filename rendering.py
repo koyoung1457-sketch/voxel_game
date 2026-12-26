@@ -131,7 +131,14 @@ class Rendering:
                 if other is not None and (other == kind or not BLOCKS[other].transparent):
                     continue
                 tex_id = texture.get_texture(kind, face_name)
-                self._draw_face(0, 0, 0, 0, 0, wx, wy, wz, idx, tex_id)
+                # 청크를 만들 때만 면 방향과 잎 아래 그늘을 계산한다.
+                if dy > 0:
+                    shade = 0.70 if self._active_world.under_canopy(wx, wy, wz) else 1.0
+                elif dy < 0:
+                    shade = 0.58
+                else:
+                    shade = 0.79 if dx else 0.92
+                self._draw_face(wx, wy, wz, idx, tex_id, shade)
         glEndList()
         return list_id
 
@@ -175,7 +182,7 @@ class Rendering:
             glVertex3f(vx, vy, vz)
         glEnd()
 
-    def _draw_face(self, cx, cy, cz, yaw, pitch, x, y, z, idx, tex_id):
+    def _draw_face(self, x, y, z, idx, tex_id, shade):
         v = [
             (x - 0.5, y - 0.5, z - 0.5),  # 0
             (x + 0.5, y - 0.5, z - 0.5),  # 1
@@ -190,7 +197,7 @@ class Rendering:
         if tex_id is not None:
             glEnable(GL_TEXTURE_2D)
             glBindTexture(GL_TEXTURE_2D, tex_id)
-            glColor3f(1.0, 1.0, 1.0)  # 텍스처 원래 색 그대로 나오게
+            glColor3f(shade, shade, shade)
         else:
             glDisable(GL_TEXTURE_2D)
             r, g, b = FALLBACK_COLOR

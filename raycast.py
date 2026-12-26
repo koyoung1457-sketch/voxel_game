@@ -73,6 +73,8 @@ def raycast(cx, cy, cz, yaw, pitch, world, max_dist=12.0):
             map_z += step_z
             normal = (0, 0, -step_z)
 
+        if distance > max_dist:
+            break
         # 검사 좌표를 다시 원래 월드 좌표계(0.5를 뺀 값)로 매핑하여 블록 존재 여부 확인
         target = (map_x, map_y, map_z)
         if world.has(target):

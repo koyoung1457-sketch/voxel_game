@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 from types import MappingProxyType
 from typing import Mapping
 
@@ -13,7 +14,7 @@ class BlockData:
     icon_face: str = "side"
     max_stack: int = 64
     drop: str | None = None  # 생략하면 자기 자신을 드롭한다.
-    hardness: float = 1.0
+    hardness: float = 1.0  # 같은 블록을 연속으로 채굴하는 데 필요한 초
     tool: str | None = None
     solid: bool = True
     transparent: bool = False
@@ -27,8 +28,10 @@ class BlockData:
             raise ValueError(f"{self.name} 블록의 텍스처 경로가 비어 있습니다.")
         if self.icon_face not in faces and "all" not in faces:
             raise ValueError(f"{self.name} 블록의 아이콘 면을 찾을 수 없습니다.")
-        if self.hardness < 0 or not 0 <= self.light <= 15:
-            raise ValueError(f"{self.name} 블록의 강도 또는 밝기를 확인하세요.")
+        if type(self.hardness) not in (int, float) or not isfinite(self.hardness) or self.hardness < 0:
+            raise ValueError(f"{self.name}의 hardness는 0 이상의 유한한 초 단위 숫자여야 합니다.")
+        if not 0 <= self.light <= 15:
+            raise ValueError(f"{self.name} 블록의 밝기를 확인하세요.")
         object.__setattr__(self, "texture", MappingProxyType(dict(faces)))
 
     @property
@@ -52,4 +55,44 @@ BLOCKS = {
         {"top": OAK_LOG_TOP, "side": "textures/oak_log.png", "bottom": OAK_LOG_TOP},
         icon_face="top", hardness=2.0, tool="axe",
     ),
+    "oak_planks": BlockData(
+        "참나무 판자",
+        {"all": "textures/oak_planks.png"},
+        hardness=1.5,
+        tool="axe",
+    ),
+    "oak_leaves": BlockData("참나무 잎", {"all": "textures/oak_leaves.png"}, hardness=0.2),
+    "birch_log": BlockData(
+        "자작나무 원목",
+        {"all": "textures/birch_log_top.png", "side": "textures/birch_log.png"},
+        icon_face="top", hardness=2.0, tool="axe",
+    ),
+    "birch_planks": BlockData(
+        "자작나무 판자", {"all": "textures/birch_planks.png"}, hardness=1.5, tool="axe",
+    ),
+    "birch_leaves": BlockData("자작나무 잎", {"all": "textures/birch_leaves.png"}, hardness=0.2),
+    "pine_log": BlockData(
+        "소나무 원목",
+        {"all": "textures/pine_log_top.png", "side": "textures/pine_log.png"},
+        icon_face="top", hardness=2.0, tool="axe",
+    ),
+    "pine_planks": BlockData(
+        "소나무 판자", {"all": "textures/pine_planks.png"}, hardness=1.5, tool="axe",
+    ),
+    "pine_leaves": BlockData("솔잎", {"all": "textures/pine_leaves.png"}, hardness=0.2),
+
+    # 표토와 암석
+    "sand": BlockData("모래", {"all": "textures/sand.png"}, hardness=0.5, tool="shovel"),
+    "sandstone": BlockData("사암", {"all": "textures/sandstone.png"}, hardness=1.0, tool="pickaxe"),
+    "gravel": BlockData("자갈", {"all": "textures/gravel.png"}, hardness=0.7, tool="shovel"),
+    "clay": BlockData("점토", {"all": "textures/clay.png"}, hardness=0.6, tool="shovel"),
+    "granite": BlockData("화강암", {"all": "textures/granite.png"}, hardness=1.8, tool="pickaxe"),
+    "basalt": BlockData("현무암", {"all": "textures/basalt.png"}, hardness=2.0, tool="pickaxe"),
+
+    # 광석은 현재 광석 블록 그대로 드롭된다.
+    "coal_ore": BlockData("석탄 광석", {"all": "textures/coal_ore.png"}, hardness=2.0, tool="pickaxe"),
+    "copper_ore": BlockData("구리 광석", {"all": "textures/copper_ore.png"}, hardness=2.3, tool="pickaxe"),
+    "iron_ore": BlockData("철 광석", {"all": "textures/iron_ore.png"}, hardness=2.5, tool="pickaxe"),
+    "gold_ore": BlockData("금 광석", {"all": "textures/gold_ore.png"}, hardness=3.0, tool="pickaxe"),
+    "crystal_ore": BlockData("수정 광석", {"all": "textures/crystal_ore.png"}, hardness=3.5, tool="pickaxe"),
 }

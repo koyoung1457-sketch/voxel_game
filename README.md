@@ -1,21 +1,24 @@
-# 3D Voxel Game
+# CUBERTY · 3D Voxel Game
 
 A 3D voxel game inspired by Minecraft, developed using Python, Pygame-CE, and OpenGL.
 
-EXE file is in the [Here](https://drive.google.com/file/d/1pFUPGHmgWsrEuDrkIG_fIQYAQMKfck8c/view?usp=sharing)
+[블록·아이템·제작법 추가하기](#content-guide) · [실행 방법](#installation) · [인벤토리 조작](ITEMS.md) · [기존 Windows 실행 파일](https://drive.google.com/file/d/1pFUPGHmgWsrEuDrkIG_fIQYAQMKfck8c/view?usp=sharing)
 
 This project was created purely for learning and experimentation. It is a personal project and is not intended for commercial distribution.
 
 ## Screenshots
 
-![Gameplay Screenshot](images/readme_top.png)
+| 채굴 진행률 | 인벤토리와 제작법 |
+| --- | --- |
+| ![참나무 원목을 채굴하는 화면](images/mining.png) | ![소나무 판자 제작 화면](images/recipes.png) |
 
-*This terrain was built entirely by hand. The game does not currently support procedural terrain generation.*
+The current world generates terrain, ores and forests from a seed. [See the original hand-built map](images/readme_top.png).
 
 ## Features
 
 - **3D Voxel Rendering** - Render textured voxel blocks using OpenGL.
-- **Block Interaction** - Break and place blocks.
+- **Block Interaction** - Hold to mine blocks at different speeds, then collect and place them.
+- **Crafting** - Move, split and combine stacks in the inventory and craft from a 2×2 grid.
 - **Block Entities** - Broken blocks turn into small falling cube entities affected by gravity.
 - **Player Movement** - First-person movement with jumping and gravity.
 - **Collision Detection** - Collision detection between the player, blocks, and entities.
@@ -40,36 +43,173 @@ This project was created purely for learning and experimentation. It is a person
 | D | Move right |
 | Mouse | Look around |
 | Space | Jump |
-| Left Mouse Button | Break a block |
+| Hold Left Mouse Button | Mine the targeted block until the progress bar fills |
 | Right Mouse Button | Place a block |
-| 1–9 | Select inventory slot |
-| Esc | Exit the game |
+| 1–9 / Mouse wheel | Select a hotbar slot |
+| E | Open or close the inventory |
+| Left click / Drag in inventory | Move, merge or swap stacks |
+| Right click in inventory | Pick up half or place one item |
+| Shift + Left click in inventory | Transfer between bag and hotbar |
+| Left click the crafting result | Craft once and store the result |
+| Shift + Left click the crafting result | Craft as many batches as fit |
+| Arrows beside 제작법 | Browse registered recipes |
+| Q | Drop one item from the selected or hovered slot |
+| Esc | Close inventory or exit the game when closed |
+
+### 2×2 crafting
+
+Press **E** and place one oak, birch or pine log in any crafting slot to make four matching planks.
+Place one plank above another in either column to make four sticks. Different wood types can be combined.
+Leave the other slots empty. Click the result to finish crafting.
+
+Unused ingredients return to storage when you close the inventory. If storage is full, any leftovers stay in the crafting grid.
+
+<a id="content-guide"></a>
+
+## 블록·아이템·제작법 추가하기
+
+아래 예제는 **돌 4개로 돌벽돌 4개를 만들고, 돌벽돌을 채굴하면 돌 조각 1개가 떨어지는 과정**을 구현한다.
+기존 텍스처를 사용하므로 새 그림 없이 시험할 수 있다. 세 파일의 딕셔너리 안에 해당 항목을 추가하고 게임을 다시 실행한다.
+
+| 추가할 내용 | 수정할 곳 | 예제 ID |
+| --- | --- | --- |
+| 월드에 설치할 블록 | [blocks.py](blocks.py)의 `BLOCKS` | `stone_bricks` |
+| 재료, 도구, 소환 알 | [items.py](items.py)의 `EXTRA_ITEMS` | `stone_chip` |
+| 재료 배치와 제작 결과 | [recipes.py](recipes.py)의 `RECIPES` | `stone_bricks_from_stone` |
+
+표시 이름은 한글을 써도 된다. 코드에서는 고유한 ID를 사용한다. 같은 딕셔너리에 같은 키를 두 번 쓰면 Python이 마지막 값만 남기므로 기존 키부터 확인한다.
+
+### 1. 블록과 채굴 시간
+
+`blocks.py`의 `BLOCKS = { ... }` 안에 넣는다. 설치용 아이템과 아이콘은 같은 ID로 자동 등록된다.
+
+```python
+"stone_bricks": BlockData(
+    "돌벽돌",
+    {"all": "textures/stone.png"},
+    hardness=1.8,
+    tool="pickaxe",
+    drop="stone_chip",
+),
+```
+
+`drop="stone_chip"`을 사용하면 아래 2단계의 아이템도 등록해야 한다. 블록 자체가 떨어지게 하려면 `drop` 줄을 생략한다.
+
+**채굴 시간은 `hardness` 값과 같은 초 단위다.** 마우스 왼쪽 버튼을 누른 채 같은 블록을 조준하면 진행률이 오른다.
+버튼을 놓거나, 다른 블록을 조준하거나, 사거리 밖으로 이동하거나, 인벤토리를 열면 진행률이 초기화된다.
+계속 누르고 있으면 다음 블록을 처음부터 채굴한다.
+
+| 예시 | 잎 | 흙 | 돌 | 원목 | 수정 광석 |
+| --- | --- | --- | --- | --- | --- |
+| `hardness` | 0.2 | 0.5 | 1.5 | 2.0 | 3.5 |
+| 채굴 시간 | 0.2초 | 0.5초 | 1.5초 | 2초 | 3.5초 |
+
+| `BlockData` 옵션 | 설정 방법 |
+| --- | --- |
+| `hardness` | 기본값은 1.0이다. 0은 첫 채굴 갱신에서 즉시 파괴된다. 음수와 무한대는 허용하지 않는다. |
+| `texture`, `icon_face` | 한 장이면 `{"all": "textures/stone.png"}`를 쓴다. 면별로 다르면 `top`, `side`, `bottom`을 지정한다. `icon_face="top"`으로 윗면을 아이콘에 쓸 수 있다. |
+| `max_stack`, `drop` | 한 칸의 최대 수량은 기본 64개다. `drop`에는 등록된 아이템 ID를 쓴다. |
+| `solid`, `transparent` | 각각 충돌 여부와 인접한 블록의 면을 가릴지 결정한다. 반투명 효과는 별도 렌더링이 필요하다. |
+| `tool`, `light` | 권장 도구와 밝기 정보를 기록한다. 현재 도구별 속도 보정과 발광 효과는 적용되지 않는다. |
+
+새 그림은 `textures/` 아래에 PNG로 저장하고 프로젝트 루트 기준 경로를 쓴다. 기존 블록은 16×16 픽셀이다.
+블록을 등록하면 설치할 수 있고, 제작하려면 3단계에서 제작법을 연결한다.
+자연 생성은 [terrain.py](terrain.py)의 `_column()`이나 `ORES`, 나무는 [trees.py](trees.py)에서 따로 지정한다.
+
+### 2. 일반 아이템
+
+`items.py`의 `EXTRA_ITEMS = { ... }` 안에 넣는다. 블록 ID와 겹치지 않게 한다.
+
+```python
+"stone_chip": ItemData(
+    "돌 조각", "textures/gravel.png", ItemType.MATERIAL, max_stack=64,
+),
+```
+
+- `ItemType.MATERIAL`은 막대기처럼 쌓거나 제작에 쓰는 재료다.
+- `ItemType.TOOL`은 도구다. 한 칸에 한 개만 넣으려면 `max_stack=1`을 지정한다. 사용 동작은 [player.py](player.py)의 `use_item()`에 연결한다.
+- `ItemType.SPAWN_EGG`는 소환 알이다. `mob="follower"`처럼 [mob.py](mob.py)의 `MOB_TYPES`에 등록된 ID를 지정한다.
+- `ItemType.BLOCK`은 `BLOCKS`에서 자동으로 생성되므로 `EXTRA_ITEMS`에는 넣지 않는다.
+
+### 3. 제작법
+
+`recipes.py`의 `RECIPES = { ... }` 안에 넣는다. 등록 순서대로 인벤토리의 **제작법** 목록에 표시된다.
+목록 옆 화살표로 페이지를 넘기고, 각 항목에 마우스를 올리면 재료별 위치를 볼 수 있다.
+
+```python
+"stone_bricks_from_stone": RecipeData(
+    pattern=[
+        ["stone", "stone"],
+        ["stone", "stone"],
+    ],
+    output="stone_bricks",
+    count=4,
+),
+```
+
+- `pattern`의 안쪽 리스트 하나가 가로 한 줄이다. 각 행은 같은 길이로 작성하며 가로·세로가 각각 1~2칸이어야 한다.
+- 재료 한 칸당 한 번에 1개를 쓴다. 칸에 10개를 쌓으면 그 칸에서 최대 10회분을 쓸 수 있다.
+- `output`은 결과 아이템 ID다. `count`는 한 번에 얻는 수량이며 기본값은 1이다. 결과물 한 묶음의 최대 수량까지 지정할 수 있다.
+- `None`은 비워 둘 칸이다. 바깥쪽 빈 행과 열은 무시하므로 작은 조합은 어느 위치에 놓아도 된다. 방향, 안쪽 빈칸과 추가 재료는 구분한다.
+
+| 배치 | `pattern` 값 |
+| --- | --- |
+| 원목 한 개 | `[["oak_log"]]` |
+| 판자 두 개를 세로로 배치 | `[[PLANKS], [PLANKS]]` |
+| 돌 두 개를 가로로 배치 | `[["stone", "stone"]]` |
+| 왼쪽 위에 돌, 오른쪽 아래에 막대기 | `[["stone", None], [None, "stick"]]` |
+
+**여러 종류를 허용하는 재료**는 `RECIPES` 위에서 `IngredientGroup`으로 묶는다. 아래는 이미 등록된 판자 그룹과 막대기 제작법이다.
+
+```python
+PLANKS = IngredientGroup("판자", ("oak_planks", "birch_planks", "pine_planks"))
+
+# RECIPES 안의 기존 항목과 같은 제작법
+RecipeData([[PLANKS], [PLANKS]], "stick", 4)
+```
+
+`PLANKS`는 따옴표 없이 쓴다. 각 칸은 그룹 안에서 독립적으로 선택하므로 서로 다른 나무의 판자를 섞어도 된다.
+새 판자를 막대기 재료로 허용하려면 그 ID를 그룹에 추가한다.
+동일한 배치로 두 제작법이 성립하면 시작 시 충돌한 두 제작법 ID를 알려준다. 미등록 ID, 잘못된 수량과 빈 조합도 검사한다.
+
+### 4. 게임에서 확인하기
+
+1. 게임을 재시작하고 **E**를 누른다. 기본 핫바 3번의 돌 5개를 좌클릭으로 든다.
+2. 2×2 제작 칸 네 곳에 우클릭으로 돌을 1개씩 놓는다. 결과 칸의 돌벽돌 4개를 좌클릭해서 받는다.
+3. 인벤토리를 닫고 돌벽돌을 선택해 우클릭으로 설치한다. 같은 블록을 1.8초 동안 채굴한 뒤 떨어진 돌 조각을 줍는다.
+4. 제작법이 보이지 않으면 파일 저장 여부와 실행 중인 프로젝트 경로를 확인한다. 시작할 때 오류가 발생하면 메시지에 나온 ID와 배치를 확인한다.
+
+바로 시험할 아이템은 [player.py](player.py)의 `Player.__init__`에서 기본 아이템 지급 반복문 **아래**에 `self.inventory.add("stone_bricks", 4)`를 한 줄 추가해 받을 수도 있다.
+시험 후에는 해당 줄을 지운다. 더 자세한 인벤토리 API는 [ITEMS.md](ITEMS.md)에 있다.
+
+프로젝트 루트에서 다음 명령으로 등록, 채굴 시간, 제작 결과와 인벤토리 동작을 검사한다.
+
+```bash
+python -m unittest discover -s test -v
+```
 
 ## Installation
 
 ### Requirements
 
-- Python
+- Python 3.12 (tested)
 - Pygame-CE
 - PyOpenGL
+- NumPy
 
 ### Setup
 
-Install the required packages:
-
-```bash
-pip install pygame-ce PyOpenGL
-```
-
-Clone this repository:
+If you need a local copy, clone the repository first. If you already have a ZIP, extract it and open the folder containing `main.py`.
 
 ```bash
 git clone https://github.com/koyoung1457-sketch/voxel_game
+cd voxel_game
 ```
 
-Navigate to the project directory and run:
+Install the dependencies and launch the game from the project directory.
 
 ```bash
+python -m pip install pygame-ce PyOpenGL numpy
 python main.py
 ```
 
@@ -77,12 +217,22 @@ python main.py
 
 ```text
 .
-├── main.py          # Main game loop and event handling
+├── main.py          # Entry point
+├── game.py          # Title, loading and world creation
+├── gameplay.py      # Controls, mining and frame updates
 ├── player.py        # Player movement, physics, and inventory
 ├── camera.py        # Camera settings
 ├── world.py         # World and block management
+├── terrain.py       # Terrain and ore generation
+├── trees.py         # Tree generation
 ├── block.py         # Block class
 ├── blocks.py        # Block types and texture definitions
+├── items.py         # Item definitions and stacks
+├── recipes.py       # Recipe definitions and ingredient groups
+├── crafting.py      # Pattern matching and crafting
+├── inventory.py     # Storage and item transfers
+├── inventory_ui.py  # Inventory and recipe browser
+├── UI.py            # Hotbar and mining progress
 ├── entity.py        # Block entity physics and collision
 ├── raycast.py       # DDA-based raycasting
 ├── rendering.py     # OpenGL rendering

@@ -15,10 +15,12 @@ CONTROLS = (
     ("이동", "W  A  S  D"),
     ("시점 조절", "마우스 이동"),
     ("점프", "Space"),
-    ("블록 파괴", "왼쪽 클릭"),
+    ("블록 채굴", "마우스 왼쪽 버튼 길게 누르기"),
     ("블록 설치 / 아이템 사용", "오른쪽 클릭"),
-    ("슬롯 선택", "1 ~ 9"),
-    ("Follower 소환", "5번 선택 후 오른쪽 클릭"),
+    ("핫바 선택", "1 ~ 9 / 마우스 휠"),
+    ("인벤토리 열기 / 닫기", "E"),
+    ("아이템 1개 버리기", "Q"),
+    ("Follower 소환", "소환 알 선택 후 오른쪽 클릭"),
     ("게임 종료", "Esc"),
 )
 
@@ -149,8 +151,8 @@ def controls_panel(font_path, bold_path):
     panel.blit(head, head.get_rect(center=(325, 50)))
     font = pygame.font.Font(font_path, 22)
     for i, (action, key) in enumerate(CONTROLS):
-        y = 115 + i * 50
-        panel.fill((50, 76, 98), (40, y - 25, 570, 1))
+        y = 109 + i * 40
+        panel.fill((50, 76, 98), (40, y - 20, 570, 1))
         left = font.render(action, True, WHITE)
         right = font.render(key, True, (145, 236, 221))
         panel.blit(left, left.get_rect(midleft=(45, y)))

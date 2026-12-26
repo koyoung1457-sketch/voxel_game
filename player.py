@@ -3,7 +3,7 @@ import math
 
 import math3
 from blocks import BLOCKS
-from inventory import HOTBAR_SIZE, Inventory
+from inventory import PLAYER_SLOTS, Inventory
 from items import FOLLOWER_EGG, ItemType
 from camera import Camera
 from mob import MOB_TYPES
@@ -23,7 +23,7 @@ class Player:
 
         self.camera = Camera()
 
-        self.inventory = Inventory()
+        self.inventory = Inventory(PLAYER_SLOTS)
         for kind in ("dirt", "grass", "stone", "oak_log", FOLLOWER_EGG):
             self.inventory.add(kind, 5)
         self.inventory_idx = 0
@@ -80,10 +80,6 @@ class Player:
         self.camera.pitch -= my * self.camera.sensitive
         self.camera.pitch = max(-math.pi / 2 + 0.01,
                       min(math.pi / 2 - 0.01, self.camera.pitch))
-
-        for i in range(HOTBAR_SIZE):
-            if key[pygame.K_1 + i]:
-                self.inventory_idx = i
 
     def update(self, world, dt, gravity):
         steps = math.ceil(dt / 0.01)

@@ -5,13 +5,16 @@ from rect3 import *
 class DroppedItem:
     """월드에 떨어진 아이템 한 개의 물리 상태와 렌더링용 좌표."""
     def __init__(self, x, y, z, fx, fy, fz, kind):
-        self.rect = EntityRect(x-0.2, y-0.2, z-0.2, 0.4, 0.4, 0.4)
+        self.rect = EntityRect(x, y-0.2, z, 0.4, 0.4, 0.4)
         self.vx = fx
         self.vy = fy
         self.vz = fz
         self.kind = kind
+        self.pickup_delay = 0.0
         self.on_ground = False
+
     def update(self, world, dt, gravity):
+        self.pickup_delay = max(0.0, self.pickup_delay - dt)
         steps = math.ceil(dt / 0.01)
         dt /= steps
 
@@ -31,6 +34,7 @@ class DroppedItem:
                     # 왼쪽으로 이동 중
                     elif self.vx < 0:
                         self.rect.x = rect.right + self.rect.width / 2
+                    self.vx = 0
 
             # ---------------- Z축 ----------------
             self.rect.z += self.vz * dt
@@ -44,6 +48,7 @@ class DroppedItem:
 
                     elif self.vz < 0:
                         self.rect.z = rect.back + self.rect.depth / 2
+                    self.vz = 0
 
             # ---------------- Y축 ----------------
             self.vy -= gravity * dt
@@ -60,6 +65,7 @@ class DroppedItem:
                     if self.vy < 0:
                         self.rect.y = rect.top
                         self.vy = 0
+                        self.vx = self.vz = 0
                         self.on_ground = True
 
                     elif self.vy > 0:
@@ -92,7 +98,7 @@ class DroppedItem:
 
     @property
     def x(self):
-        return self.rect.x+0.2
+        return self.rect.x
 
     @property
     def y(self):
@@ -100,7 +106,7 @@ class DroppedItem:
 
     @property
     def z(self):
-        return self.rect.z+0.2
+        return self.rect.z
 
 
 # 기존에 entity.Block으로 생성하던 코드도 같은 드롭 객체를 사용한다.
