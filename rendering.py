@@ -3,6 +3,7 @@ import numpy as np
 from OpenGL.GL import *
 from OpenGL.GLU import gluPerspective
 
+from blocks import BLOCKS
 import math3
 import texture
 
@@ -65,6 +66,13 @@ class Rendering:
     def begin_frame(self):
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
 
+    def clear_world(self):
+        """월드가 바뀌면 같은 청크 좌표에서도 이전 지형을 재사용하지 않는다."""
+        for list_id in self.chunk_lists.values():
+            glDeleteLists(list_id, 1)
+        self.chunk_lists.clear()
+        self._active_world = None
+
     def prepare_spawn(self, world, chunks, on_progress):
         self._active_world = world
         chunks = list(chunks)
@@ -100,7 +108,7 @@ class Rendering:
 
         for entity in entities:
             for face, face_name in entity.faces:
-                tex_id = texture.get_texture(entity.kind, face_name, entity=True)
+                tex_id = texture.get_texture(entity.kind, face_name)
                 self._draw_entity_face(cx, cy, cz, yaw, pitch, face, entity.verticals, tex_id)
 
         for mob in mobs:
@@ -119,7 +127,8 @@ class Rendering:
             wx, wy, wz = chunk.pos[0] * 16 + x, chunk.pos[1] * 16 + y, chunk.pos[2] * 16 + z
             for (dx, dy, dz), idx, face_name in FACE_DEFS:
                 neighbor = (wx + dx, wy + dy, wz + dz)
-                if self._active_world.has(neighbor):
+                other = self._active_world.get_kind(neighbor)
+                if other is not None and (other == kind or not BLOCKS[other].transparent):
                     continue
                 tex_id = texture.get_texture(kind, face_name)
                 self._draw_face(0, 0, 0, 0, 0, wx, wy, wz, idx, tex_id)

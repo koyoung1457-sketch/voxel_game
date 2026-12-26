@@ -2,7 +2,8 @@ import math
 import math3
 from rect3 import *
 
-class Block:
+class DroppedItem:
+    """월드에 떨어진 아이템 한 개의 물리 상태와 렌더링용 좌표."""
     def __init__(self, x, y, z, fx, fy, fz, kind):
         self.rect = EntityRect(x-0.2, y-0.2, z-0.2, 0.4, 0.4, 0.4)
         self.vx = fx
@@ -101,12 +102,6 @@ class Block:
     def z(self):
         return self.rect.z+0.2
 
-class Item:
-    def __init__(self, kind, count):
-        self.kind = kind
-        self.count = count
-    def discount(self, count):
-        self.count -= count
-        if self.count <= 0:
-            self.count = 0
-            self.kind = None
+
+# 기존에 entity.Block으로 생성하던 코드도 같은 드롭 객체를 사용한다.
+Block = DroppedItem

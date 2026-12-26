@@ -2,11 +2,12 @@ import pygame
 import math
 
 import math3
-from blocks import BLOCKS, FOLLOWER_EGG
+from blocks import BLOCKS
+from inventory import HOTBAR_SIZE, Inventory
+from items import FOLLOWER_EGG, ItemType
 from camera import Camera
-from mob import Follower
+from mob import MOB_TYPES
 from rect3 import *
-import entity
 
 class Player:
     def __init__(self, spawn_pos = (0, 0, 0)):
@@ -22,17 +23,9 @@ class Player:
 
         self.camera = Camera()
 
-        self.inventory = [
-            entity.Item('dirt', 5),
-            entity.Item('grass', 5),
-            entity.Item('stone', 5),
-            entity.Item('oak_log', 5),
-            entity.Item(FOLLOWER_EGG, 5),
-            entity.Item(None, 0),
-            entity.Item(None, 0),
-            entity.Item(None, 0),
-            entity.Item(None, 0),
-            ]
+        self.inventory = Inventory()
+        for kind in ("dirt", "grass", "stone", "oak_log", FOLLOWER_EGG):
+            self.inventory.add(kind, 5)
         self.inventory_idx = 0
 
         self.spawn_pos = spawn_pos
@@ -88,32 +81,9 @@ class Player:
         self.camera.pitch = max(-math.pi / 2 + 0.01,
                       min(math.pi / 2 - 0.01, self.camera.pitch))
 
-        if key[pygame.K_1]:
-            self.inventory_idx = 0
-
-        if key[pygame.K_2]:
-            self.inventory_idx = 1
-
-        if key[pygame.K_3]:
-            self.inventory_idx = 2
-
-        if key[pygame.K_4]:
-            self.inventory_idx = 3
-
-        if key[pygame.K_5]:
-            self.inventory_idx = 4
-
-        if key[pygame.K_6]:
-            self.inventory_idx = 5
-
-        if key[pygame.K_7]:
-            self.inventory_idx = 6
-
-        if key[pygame.K_8]:
-            self.inventory_idx = 7
-
-        if key[pygame.K_9]:
-            self.inventory_idx = 8
+        for i in range(HOTBAR_SIZE):
+            if key[pygame.K_1 + i]:
+                self.inventory_idx = i
 
     def update(self, world, dt, gravity):
         steps = math.ceil(dt / 0.01)
@@ -181,7 +151,7 @@ class Player:
             for y in range(math.floor(rect.bottom), math.ceil(rect.top) + 1):
                 for z in range(math.floor(rect.front), math.ceil(rect.back) + 1):
                     pos = (x, y, z)
-                    if world.has(pos) and rect.colliderect(block_rect(pos)):
+                    if world.is_solid(pos) and rect.colliderect(block_rect(pos)):
                         return True
         return False
 
@@ -230,54 +200,43 @@ class Player:
         self.rect.pos = self.find_free_spawn(world)
         self.vx = self.vy = self.vz = 0
         if not keep_inventory:
-            self.inventory = [entity.Item(None, 0)] * 9
+            self.inventory.clear()
+
     @property
-    def now_block(self):
-        return self.inventory[self.inventory_idx].kind
+    def selected_stack(self):
+        return self.inventory[self.inventory_idx]
+
+    @property
+    def spawn_type(self):
+        data = self.selected_stack.data
+        return MOB_TYPES.get(data.mob) if data else None
 
     def use_item(self, world, hit, place, mobs):
-        """우클릭으로 소환 또는 설치에 성공했을 때만 아이템을 소모한다."""
-        item = self.inventory[self.inventory_idx]
-        if hit is None or item.count <= 0:
+        """선택한 슬롯의 아이템을 사용하고 성공했을 때만 1개를 소모한다."""
+        stack = self.selected_stack
+        data = stack.data
+        if hit is None or not world.has(hit) or data is None or stack.count <= 0:
             return False
-        if item.kind == FOLLOWER_EGG:
-            pos = Follower.spawn_position(world, hit, self, mobs)
+
+        if data.category is ItemType.BLOCK:
+            if place is None or world.has(place):
+                return False
+            if BLOCKS[stack.kind].solid and self.rect.colliderect(block_rect(place)):
+                return False
+            world.add(place, stack.kind)
+        elif data.category is ItemType.SPAWN_EGG:
+            mob_type = self.spawn_type
+            if mob_type is None:
+                return False
+            pos = mob_type.spawn_position(world, hit, self, mobs)
             if pos is None:
                 return False
-            follower = Follower(*pos)
-            # 추적 거리 밖에서도 처음에는 소환한 플레이어를 바라본다.
-            follower.yaw = math.atan2(self.x - pos[0], pos[2] - self.z)
-            mobs.append(follower)
-        elif item.kind in BLOCKS:
-            if place is None or world.has(place) or self.rect.colliderect(block_rect(place)):
-                return False
-            world.add(place, item.kind)
+            mob = mob_type(*pos)
+            mob.yaw = math.atan2(self.x - pos[0], pos[2] - self.z)
+            mobs.append(mob)
         else:
             return False
-        self.discount()
-        return True
-
-    def discount(self):
-        if self.inventory[self.inventory_idx].kind is not None:
-            self.inventory[self.inventory_idx].discount(1)
-
-    def has_item(self, kind):
-        for i in range(9):
-            if self.inventory[i].kind == kind:
-                return i
-        return None
-
-    def get_item(self, kind, idx):
-        if idx is not None:
-            self.inventory[idx].count += 1
-            return True
-        else:
-            for i in range(9):
-                if self.inventory[i].kind is None:
-                    self.inventory[i].kind = kind
-                    self.inventory[i].count += 1
-                    return True
-            return False
+        return stack.consume()
 
     @property
     def cx(self):

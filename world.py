@@ -1,10 +1,41 @@
+import math
+
+from blocks import BLOCKS
+from mob import Follower
+from player import Player
+from terrain import generate_terrain, terrain_height
+
+
 class World:
-    def __init__(self):
+    def __init__(self, seed=0, radius=48):
+        self.seed = seed
+        self.radius = radius
         self.chunks = {}
-        self.render_distance=5
+        self.render_distance = 5
         self.dirty_chunks = set()
+        self.player = Player()
+        self.entities = []
+        self.mobs = []
+
+    @classmethod
+    def create(cls, seed=0, radius=48, on_progress=None):
+        """새 월드에서만 지형을 만들고 플레이어와 첫 Follower를 배치한다."""
+        world = cls(seed, radius)
+        generate_terrain(world, radius=radius, seed=seed, on_progress=on_progress)
+        player = world.player
+        player.spawn_pos = (0, terrain_height(0, 0, seed) + 0.5, 0)
+        player.spawn(world, keep_inventory=True)
+
+        x = round(player.x + 3 * math.sin(player.camera.yaw))
+        z = round(player.z + 3 * math.cos(player.camera.yaw))
+        y = terrain_height(x, z, seed)
+        if world.has((x, y, z)):
+            world.mobs.append(Follower(x, y + 0.5, z))
+        return world
 
     def add(self, pos, kind):
+        if kind not in BLOCKS:
+            raise ValueError(f"등록되지 않은 블록입니다. {kind}")
         cpos, bpos = self.get_chunk(pos)
         if not self.has_chunk(cpos):
             self.chunks[cpos] = Chunk(cpos)
@@ -30,6 +61,10 @@ class World:
     def has(self, pos):
         cpos, bpos = self.get_chunk(pos)
         return self.has_chunk(cpos) and self.chunks[cpos].has(bpos)
+
+    def is_solid(self, pos):
+        kind = self.get_kind(pos)
+        return kind is not None and BLOCKS[kind].solid
 
     def has_chunk(self, pos):
         return pos in self.chunks

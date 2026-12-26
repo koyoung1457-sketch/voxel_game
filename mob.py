@@ -4,6 +4,8 @@ import math
 import numpy as np
 
 class Follower:
+    kind = "follower"
+
     def __init__(self, x, y, z):
         self.rect = rect3.EntityRect(x, y, z, 1, 1, 1)
         self.yaw, self.pitch = 0, 0
@@ -12,7 +14,6 @@ class Follower:
         self.on_ground = False
         self.dx, self.dy, self.dz = 0, 0, 0
         self.find = False
-        self.kind = "follower"
 
     @staticmethod
     def spawn_position(world, hit, player, mobs):
@@ -134,3 +135,12 @@ class Follower:
             [(3, 2, 6, 7), "top"],  # +Y (윗면)
             [(0, 1, 5, 4), "bottom"]  # -Y (아랫면)
         ]
+
+
+MOB_TYPES = {Follower.kind: Follower}
+MOB_TEXTURES = {
+    Follower.kind: {
+        face: f"textures/mob/follower/{face}.png"
+        for face in ("front", "back", "right", "left", "top", "bottom")
+    }
+}

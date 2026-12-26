@@ -1,6 +1,7 @@
 import pygame
 import texture
-from blocks import FOLLOWER_EGG
+from inventory import HOTBAR_SIZE
+from items import ITEMS, ItemType
 
 class UI:
     def __init__(self, width, height, font_path=None):
@@ -10,11 +11,14 @@ class UI:
         )
         self.fnt = pygame.font.SysFont(None, 50)
         hint_font = pygame.font.Font(font_path, 20)
-        self.egg_hints = {
-            None: hint_font.render("Follower 소환 알  ·  블록을 조준하세요", True, (255, 255, 255)),
-            True: hint_font.render("Follower 소환 알  ·  우클릭으로 소환", True, (145, 255, 195)),
-            False: hint_font.render("Follower 소환 알  ·  블록 위에 공간이 부족해요", True, (255, 170, 160)),
-        }
+        self.egg_hints = {}
+        for kind, item in ITEMS.items():
+            if item.category is ItemType.SPAWN_EGG:
+                self.egg_hints[kind] = {
+                    None: hint_font.render(f"{item.name}  ·  블록을 조준하세요", True, (255, 255, 255)),
+                    True: hint_font.render(f"{item.name}  ·  우클릭으로 소환", True, (145, 255, 195)),
+                    False: hint_font.render(f"{item.name}  ·  블록 위에 공간이 부족해요", True, (255, 170, 160)),
+                }
 
     def update(self):
         pass
@@ -36,7 +40,7 @@ class UI:
             (cx, cy - 10), (cx, cy + 10), 2
         )
 
-        for i in range(9):
+        for i in range(HOTBAR_SIZE):
             pygame.draw.rect(
                 self.surface,
                 (255, 255, 255),
@@ -66,8 +70,9 @@ class UI:
             10
         )
 
-        if inventory[inventory_idx].kind == FOLLOWER_EGG:
-            hint = self.egg_hints[egg_ready]
+        selected = inventory[inventory_idx].kind
+        if selected in self.egg_hints:
+            hint = self.egg_hints[selected][egg_ready]
             box = hint.get_rect(center=(cx, self.height * 17 // 20 - 36))
             pygame.draw.rect(self.surface, (15, 24, 36, 220), box.inflate(28, 14), border_radius=6)
             self.surface.blit(hint, box)

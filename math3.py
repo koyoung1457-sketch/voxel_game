@@ -59,7 +59,7 @@ def get_nearby_blocks(world, rect):
             for z in range(min_z, max_z + 1):
                 pos = (x, y, z)
 
-                if world.has(pos):
+                if world.is_solid(pos):
                     blocks.append(pos)
 
     return blocks
