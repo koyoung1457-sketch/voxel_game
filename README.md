@@ -2,7 +2,9 @@
 
 A 3D voxel game inspired by Minecraft, developed using Python, Pygame-CE, and OpenGL.
 
-[블록·아이템·제작법 추가하기](#content-guide) · [실행 방법](#installation) · [인벤토리 조작](ITEMS.md) · [기존 Windows 실행 파일](https://drive.google.com/file/d/1pFUPGHmgWsrEuDrkIG_fIQYAQMKfck8c/view?usp=sharing)
+[블록·아이템·제작법 추가하기](#content-guide) · [실행 방법](#installation) · [인벤토리 조작](ITEMS.md)
+
+[![Download](https://img.shields.io/badge/Download-Windows%2064bit-2ea44f?style=for-the-badge&logo=windows)](https://github.com/koyoung1457-sketch/voxel_game/releases/latest/download/CUBERTY-Setup-x64.exe)
 
 This project was created purely for learning and experimentation. It is a personal project and is not intended for commercial distribution.
 
