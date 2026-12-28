@@ -92,6 +92,27 @@ RECIPES = {
     "stick": RecipeData([[PLANKS], [PLANKS]], "stick", 4),
     "birch_planks": RecipeData([["birch_log"]], "birch_planks", 4),
     "pine_planks": RecipeData([["pine_log"]], "pine_planks", 4),
+    "crafting_table": RecipeData([[PLANKS, PLANKS], [PLANKS, PLANKS]], "crafting_table"),
+    "furnace": RecipeData([["stone", "stone"], ["stone", "coal"]], "furnace"),
+    "crystal_chunk": RecipeData(
+        [["crystal_shard", "crystal_shard"], ["crystal_shard", "crystal_shard"]],
+        "crystal_chunk",
+    ),
+    "life_core": RecipeData(
+        [["crystal_chunk", "crystal_chunk"], ["crystal_chunk", "crystal_chunk"]],
+        "life_core",
+    ),
 }
 
 validate_recipes(RECIPES)
+
+# 화로에서 원석 한 개와 석탄 한 개로 주괴 한 개를 만든다.
+SMELTING = {
+    "raw_iron": "iron_ingot",
+    "raw_copper": "copper_ingot",
+    "raw_gold": "gold_ingot",
+}
+
+for ore, ingot in SMELTING.items():
+    if ore not in ITEMS or ingot not in ITEMS or ore == "coal":
+        raise ValueError(f"화로 재료와 결과 ID를 확인하세요. {ore}, {ingot}")

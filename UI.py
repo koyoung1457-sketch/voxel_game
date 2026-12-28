@@ -38,7 +38,7 @@ class UI:
         bar.width = round(progress * bar.width)
         pygame.draw.rect(self.surface, (103, 233, 192), bar, border_radius=3)
 
-    def draw(self, inventory, inventory_idx, hp, egg_ready=None, mining=None):
+    def draw(self, inventory, inventory_idx, hp, egg_ready=None, mining=None, station_hint=None):
         self.surface.fill((0, 0, 0, 0))
 
         # 십자선
@@ -88,8 +88,9 @@ class UI:
         selected = inventory[inventory_idx].kind
         if mining:
             self._draw_mining(*mining)
-        elif selected in self.egg_hints:
-            hint = self.egg_hints[selected][egg_ready]
+        elif selected in self.egg_hints or station_hint:
+            hint = (self.egg_hints[selected][egg_ready] if selected in self.egg_hints
+                    else self.hint_font.render(station_hint, True, (145, 255, 195)))
             box = hint.get_rect(center=(cx, self.height * 17 // 20 - 36))
             pygame.draw.rect(self.surface, (15, 24, 36, 220), box.inflate(28, 14), border_radius=6)
             self.surface.blit(hint, box)

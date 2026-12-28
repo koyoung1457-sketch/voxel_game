@@ -1,11 +1,29 @@
-"""인벤토리의 2×2 제작 칸. 결과 미리보기는 실제 아이템을 생성하거나 소비하지 않는다."""
+"""인벤토리의 2×2 제작 칸과 화로 제련."""
 from __future__ import annotations
 
 from items import ItemStack
-from recipes import GRID_WIDTH, RECIPES, RecipeData, trim
+from recipes import GRID_WIDTH, RECIPES, SMELTING, RecipeData, trim
 
 
 GRID_SIZE = GRID_WIDTH ** 2
+
+
+def smelt(inventory, index) -> bool:
+    """선택한 칸의 원석과 보관 중인 석탄을 한 개씩 써서 주괴 한 개를 만든다."""
+    ore = inventory[index]
+    product = SMELTING.get(ore.kind)
+    if product is None:
+        return False
+    fuel = min((stack for stack in inventory if stack.kind == "coal"),
+               key=lambda stack: stack.count, default=None)
+    if fuel is None:
+        return False
+    # 마지막 원석이나 석탄을 소모하면 해당 칸도 주괴를 받을 수 있다.
+    if ore.count > 1 and fuel.count > 1 and not inventory.space_for(product):
+        return False
+    ore.consume()
+    fuel.consume()
+    return inventory.add(product)
 
 
 class CraftingGrid:

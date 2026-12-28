@@ -1,4 +1,6 @@
 """E키 인벤토리. 좌표 판정과 그리기에 같은 슬롯 사각형을 사용한다."""
+from collections import Counter
+
 import pygame
 
 import texture
@@ -239,9 +241,14 @@ class InventoryPanel:
                 names.append(cell.name if isinstance(cell, IngredientGroup) else ITEMS[cell].name)
                 center = x + 31 + (2*i - cols + 1)*11, y + (2*j - rows + 1)*11
                 self._icon(screen, choices(preview[j][i])[0], center, 34 if rows == cols == 1 else 20)
-        label = names[0] if len(set(names)) == 1 else f"재료 {len(set(names))}종"
+        counts = Counter(names)
+        if len(counts) == 2:
+            label, detail = (f"{name} {count}개" for name, count in counts.items())
+        else:
+            label = names[0] if len(counts) == 1 else f"재료 {len(counts)}종"
+            detail = f"{len(names)}개"
         self._text(screen, self.small, self._short_name(label, 115), TEXT, (x + 61, y - 11))
-        self._text(screen, self.small, f"{len(names)}개", MUTED, (x + 61, y + 11))
+        self._text(screen, self.small, self._short_name(detail, 115), MUTED, (x + 61, y + 11))
         self._arrow(screen, (x + 184, y), MINT if active else MUTED, 2)
         self._icon(screen, recipe.output, (x + 218, y), 34)
         output = ITEMS[recipe.output].name

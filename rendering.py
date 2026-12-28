@@ -107,9 +107,12 @@ class Rendering:
         world.dirty_chunks.difference_update(visible_positions)
 
         for entity in entities:
+            if entity.kind not in BLOCKS:
+                self._draw_item_icon(entity, rotation)
+                continue
             for face, face_name in entity.faces:
                 tex_id = texture.get_texture(entity.kind, face_name)
-                self._draw_entity_face(cx, cy, cz, yaw, pitch, face, entity.verticals, tex_id)
+                self._draw_entity_face(face, entity.verticals, tex_id)
 
         for mob in mobs:
             for face, face_name in mob.faces:
@@ -142,7 +145,19 @@ class Rendering:
         glEndList()
         return list_id
 
-    def _draw_entity_face(self, cx, cy, cz, yaw, pitch, face, verticals, tex_id):
+    def _draw_item_icon(self, item, rotation):
+        """재료의 투명한 여백을 제외하고 카메라를 향하는 한 면에 아이콘을 그린다."""
+        center = np.array([item.x, item.y, item.z])
+        right = rotation[0] * (item.rect.width / 2)
+        up = rotation[1] * (item.rect.height / 2)
+        corners = (center - right - up, center + right - up,
+                   center + right + up, center - right + up)
+        glEnable(GL_ALPHA_TEST)
+        glAlphaFunc(GL_GREATER, 0.5)
+        self._draw_entity_face((0, 1, 2, 3), corners, texture.get_texture(item.kind, "all"))
+        glDisable(GL_ALPHA_TEST)
+
+    def _draw_entity_face(self, face, verticals, tex_id):
         if tex_id is not None:
             glEnable(GL_TEXTURE_2D)
             glBindTexture(GL_TEXTURE_2D, tex_id)

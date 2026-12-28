@@ -89,10 +89,29 @@ BLOCKS = {
     "granite": BlockData("화강암", {"all": "textures/granite.png"}, hardness=1.8, tool="pickaxe"),
     "basalt": BlockData("현무암", {"all": "textures/basalt.png"}, hardness=2.0, tool="pickaxe"),
 
-    # 광석은 현재 광석 블록 그대로 드롭된다.
-    "coal_ore": BlockData("석탄 광석", {"all": "textures/coal_ore.png"}, hardness=2.0, tool="pickaxe"),
-    "copper_ore": BlockData("구리 광석", {"all": "textures/copper_ore.png"}, hardness=2.3, tool="pickaxe"),
-    "iron_ore": BlockData("철 광석", {"all": "textures/iron_ore.png"}, hardness=2.5, tool="pickaxe"),
-    "gold_ore": BlockData("금 광석", {"all": "textures/gold_ore.png"}, hardness=3.0, tool="pickaxe"),
-    "crystal_ore": BlockData("수정 광석", {"all": "textures/crystal_ore.png"}, hardness=3.5, tool="pickaxe"),
+    # 광석을 채굴하면 광물 아이템이 하나씩 떨어진다.
+    "coal_ore": BlockData("석탄 광석", {"all": "textures/coal_ore.png"},
+                          hardness=2.0, tool="pickaxe", drop="coal"),
+    "copper_ore": BlockData("구리 광석", {"all": "textures/copper_ore.png"},
+                            hardness=2.3, tool="pickaxe", drop="raw_copper"),
+    "iron_ore": BlockData("철 광석", {"all": "textures/iron_ore.png"},
+                          hardness=2.5, tool="pickaxe", drop="raw_iron"),
+    "gold_ore": BlockData("금 광석", {"all": "textures/gold_ore.png"},
+                          hardness=3.0, tool="pickaxe", drop="raw_gold"),
+    "crystal_ore": BlockData("수정 광석", {"all": "textures/crystal_ore.png"},
+                             hardness=3.5, tool="pickaxe", drop="crystal_shard"),
+
+    # 작업용 블록
+    "crafting_table": BlockData(
+        "제작대",
+        {"top": "textures/crafting_table_top.png", "side": "textures/crafting_table_side.png",
+         "bottom": "textures/oak_planks.png"},
+        hardness=2.0, tool="axe",
+    ),
+    "furnace": BlockData(
+        "화로",
+        {"top": "textures/furnace_top.png", "side": "textures/furnace_side.png",
+         "bottom": "textures/basalt.png"},
+        hardness=3.0, tool="pickaxe",
+    ),
 }

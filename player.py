@@ -3,6 +3,7 @@ import math
 
 import math3
 from blocks import BLOCKS
+from crafting import smelt
 from inventory import PLAYER_SLOTS, Inventory
 from items import FOLLOWER_EGG, ItemType
 from camera import Camera
@@ -214,6 +215,8 @@ class Player:
         if hit is None or not world.has(hit) or data is None or stack.count <= 0:
             return False
 
+        if data.category is ItemType.MATERIAL and world.get_kind(hit) == "furnace":
+            return smelt(self.inventory, self.inventory_idx)
         if data.category is ItemType.BLOCK:
             if place is None or world.has(place):
                 return False

@@ -8,6 +8,8 @@ import texture
 from blocks import BLOCKS
 from entity import DroppedItem
 from inventory import HOTBAR_SIZE
+from items import ITEMS
+from recipes import SMELTING
 from world import World
 
 
@@ -21,11 +23,14 @@ class Gameplay:
         self.world = None
         self.inventory_open = False
         self._textures_ready = False
+        self.smelt_notice = ""
+        self.smelt_notice_until = 0
         self._reset_mining()
 
     def start(self, world: World):
         """전달받은 월드의 현재 위치와 인벤토리, 몹을 유지한 채 시작한다."""
         self.world = world
+        self.smelt_notice_until = 0
         pygame.mouse.set_visible(False)
         pygame.event.set_grab(True)
         try:
@@ -144,8 +149,39 @@ class Gameplay:
             self.mining_held = True
         elif button == 3:
             hit, place = self._target()
-            if hit is not None:
-                self.world.player.use_item(self.world, hit, place, self.world.mobs)
+            if hit is None:
+                return
+            player = self.world.player
+            target = self.world.get_kind(hit)
+            selected = player.selected_stack.kind
+            if target == "crafting_table" and selected is None:
+                self._set_inventory_open(True)
+                return
+            used = player.use_item(self.world, hit, place, self.world.mobs)
+            if target == "furnace" and selected in SMELTING:
+                if used:
+                    self.smelt_notice = f"{ITEMS[SMELTING[selected]].name} 1개 제련 완료"
+                elif not player.inventory.has("coal"):
+                    self.smelt_notice = "석탄 1개가 필요해요"
+                else:
+                    self.smelt_notice = "주괴를 넣을 공간이 부족해요"
+                self.smelt_notice_until = pygame.time.get_ticks() + 1400
+
+    def _station_hint(self, hit):
+        if hit is None:
+            return None
+        target = self.world.get_kind(hit)
+        kind = self.world.player.selected_stack.kind
+        if target == "crafting_table":
+            return "제작대  ·  빈손으로 우클릭하면 제작 화면이 열려요"
+        if target == "furnace":
+            if pygame.time.get_ticks() < self.smelt_notice_until:
+                return self.smelt_notice
+            if kind in SMELTING:
+                return f"우클릭  ·  {ITEMS[kind].name} 1개 + 석탄 1개 → {ITEMS[SMELTING[kind]].name} 1개"
+            if kind in (None, "coal"):
+                return "화로  ·  철, 구리, 금 원석을 들고 우클릭하세요"
+        return None
 
     def _reset_mining(self, *, held=False):
         self.mining_held = held
@@ -234,5 +270,7 @@ class Gameplay:
             self.render.draw_block_wireframe(*camera, hit, color)
 
         self.ui.update()
-        self.render.draw_surface(self.ui.draw(player.inventory, player.inventory_idx, player.hp, egg_ready, mining))
+        self.render.draw_surface(self.ui.draw(
+            player.inventory, player.inventory_idx, player.hp, egg_ready, mining, self._station_hint(hit)
+        ))
         pygame.display.flip()

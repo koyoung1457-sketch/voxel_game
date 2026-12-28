@@ -44,7 +44,7 @@ The current world generates terrain, ores and forests from a seed. [See the orig
 | Mouse | Look around |
 | Space | Jump |
 | Hold Left Mouse Button | Mine the targeted block until the progress bar fills |
-| Right Mouse Button | Place a block |
+| Right Mouse Button | Place a block, use a crafting table with an empty hand, or smelt raw metal at a furnace |
 | 1–9 / Mouse wheel | Select a hotbar slot |
 | E | Open or close the inventory |
 | Left click / Drag in inventory | Move, merge or swap stacks |
@@ -64,6 +64,24 @@ Leave the other slots empty. Click the result to finish crafting.
 
 Unused ingredients return to storage when you close the inventory. If storage is full, any leftovers stay in the crafting grid.
 
+### 광물과 작업 블록
+
+| 채굴한 광석 | 획득 아이템 | 사용처 |
+| --- | --- | --- |
+| 석탄 광석 | 석탄 1개 | 화로 제작과 제련 연료 |
+| 철 광석 | 철 원석 1개 | 철 주괴 제련 |
+| 구리 광석 | 구리 원석 1개 | 구리 주괴 제련 |
+| 금 광석 | 금 원석 1개 | 금 주괴 제련 |
+| 수정 광석 | 수정 조각 1개 | 수정 덩어리와 생명 코어 제작 |
+
+- **제작대**는 2×2 네 칸에 판자를 하나씩 놓아 만든다. 다른 종류의 판자도 섞어 쓸 수 있다. 설치한 뒤 빈 핫바 칸을 선택하고 우클릭하면 기존 2×2 제작 화면이 열린다.
+- **화로**는 오른쪽 아래 칸에 석탄을 놓고 나머지 세 칸에 돌을 놓아 만든다. 인벤토리에 석탄이 있는 상태에서 원석을 손에 들고 설치한 화로를 우클릭한다. 원석 1개와 석탄 1개를 써서 해당 금속의 주괴 1개를 즉시 얻는다.
+- **생명 코어**는 수정 조각 16개로 만든다. 조각을 네 칸에 4개씩 놓고 결과를 Shift + 좌클릭하면 수정 덩어리 4개가 나온다. 덩어리를 한 칸에 1개씩 놓고 다시 제작한다. 코어는 보관할 수 있는 아이템이며 현재 우클릭해도 소모되거나 블록을 변화시키지 않는다.
+
+| 제작대와 화로 | 생명 코어 제작 |
+| --- | --- |
+| ![작업 블록과 광물 아이템 예시](images/stations.png) | ![수정 덩어리 4개를 놓은 2×2 제작 칸](images/life_core.png) |
+
 <a id="content-guide"></a>
 
 ## 블록·아이템·제작법 추가하기
@@ -76,6 +94,7 @@ Unused ingredients return to storage when you close the inventory. If storage is
 | 월드에 설치할 블록 | [blocks.py](blocks.py)의 `BLOCKS` | `stone_bricks` |
 | 재료, 도구, 소환 알 | [items.py](items.py)의 `EXTRA_ITEMS` | `stone_chip` |
 | 재료 배치와 제작 결과 | [recipes.py](recipes.py)의 `RECIPES` | `stone_bricks_from_stone` |
+| 화로에서 제련할 원석과 주괴 | [recipes.py](recipes.py)의 `SMELTING` | `"raw_iron": "iron_ingot"` |
 
 표시 이름은 한글을 써도 된다. 코드에서는 고유한 ID를 사용한다. 같은 딕셔너리에 같은 키를 두 번 쓰면 Python이 마지막 값만 남기므로 기존 키부터 확인한다.
 
@@ -171,6 +190,9 @@ RecipeData([[PLANKS], [PLANKS]], "stick", 4)
 `PLANKS`는 따옴표 없이 쓴다. 각 칸은 그룹 안에서 독립적으로 선택하므로 서로 다른 나무의 판자를 섞어도 된다.
 새 판자를 막대기 재료로 허용하려면 그 ID를 그룹에 추가한다.
 동일한 배치로 두 제작법이 성립하면 시작 시 충돌한 두 제작법 ID를 알려준다. 미등록 ID, 잘못된 수량과 빈 조합도 검사한다.
+
+**화로 제련**은 같은 파일의 `SMELTING`에 `"원석 ID": "주괴 ID"` 한 쌍을 등록한다.
+두 아이템을 먼저 `EXTRA_ITEMS`에 재료로 등록한다. 제련은 선택한 핫바에서 원석을, 가방이나 핫바에서 석탄을 가져온다. 석탄이 부족하거나 제련 후 주괴를 넣을 칸이 없으면 둘 다 소모하지 않는다.
 
 ### 4. 게임에서 확인하기
 

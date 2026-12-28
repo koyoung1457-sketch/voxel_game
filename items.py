@@ -41,6 +41,16 @@ ITEMS = {
 
 EXTRA_ITEMS = {
     "stick": ItemData("막대기", "textures/stick.png", ItemType.MATERIAL),
+    "coal": ItemData("석탄", "textures/coal.png", ItemType.MATERIAL),
+    "raw_iron": ItemData("철 원석", "textures/raw_iron.png", ItemType.MATERIAL),
+    "iron_ingot": ItemData("철 주괴", "textures/iron_ingot.png", ItemType.MATERIAL),
+    "raw_copper": ItemData("구리 원석", "textures/raw_copper.png", ItemType.MATERIAL),
+    "copper_ingot": ItemData("구리 주괴", "textures/copper_ingot.png", ItemType.MATERIAL),
+    "raw_gold": ItemData("금 원석", "textures/raw_gold.png", ItemType.MATERIAL),
+    "gold_ingot": ItemData("금 주괴", "textures/gold_ingot.png", ItemType.MATERIAL),
+    "crystal_shard": ItemData("수정 조각", "textures/crystal_shard.png", ItemType.MATERIAL),
+    "crystal_chunk": ItemData("수정 덩어리", "textures/crystal_chunk.png", ItemType.MATERIAL),
+    "life_core": ItemData("생명 코어", "textures/life_core.png", ItemType.MATERIAL),
     FOLLOWER_EGG: ItemData(
         "Follower 소환 알", "textures/follower_spawn_egg.png",
         ItemType.SPAWN_EGG, mob="follower",
