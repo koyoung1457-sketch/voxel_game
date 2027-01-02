@@ -1,9 +1,14 @@
-import math, pygame
+from collections import defaultdict
+import math
+
+import pygame
 import numpy as np
 from OpenGL.GL import *
 from OpenGL.GLU import gluPerspective
 
 from blocks import BLOCKS
+from block_mesh import (CAP_QUADS, cap_mesh, edge_caps, face_mesh, face_outline,
+                        face_quads, inner_corners, visible_faces)
 import math3
 import texture
 
@@ -12,25 +17,8 @@ import texture
 # 항상 유효한 텍스처(정상 텍스처 또는 누락 텍스처)를 돌려주므로 거의 쓰일 일이 없습니다.
 FALLBACK_COLOR = (255, 0, 255)
 
-# (x오프셋, y오프셋, z오프셋), 정점 인덱스, 텍스처 면 이름
-FACE_DEFS = (
-    ((0, 0, 1), (4, 5, 6, 7), "side"),    # +Z
-    ((0, 0, -1), (0, 1, 2, 3), "side"),   # -Z
-    ((1, 0, 0), (1, 5, 6, 2), "side"),    # +X
-    ((-1, 0, 0), (0, 4, 7, 3), "side"),   # -X
-    ((0, 1, 0), (3, 2, 6, 7), "top"),     # +Y (윗면)
-    ((0, -1, 0), (0, 1, 5, 4), "bottom"), # -Y (아랫면)
-)
-
-# 정점 4개 순서에 맞춘 UV 좌표 (좌하단 -> 우하단 -> 우상단 -> 좌상단)
+# 아이템과 몹의 사각형 면은 기존 UV 순서를 사용한다.
 FACE_UV = ((0, 0), (1, 0), (1, 1), (0, 1))
-
-# 와이어프레임 큐브의 모서리 12개 (정점 인덱스 쌍)
-CUBE_EDGES = (
-    (0, 1), (1, 2), (2, 3), (3, 0),  # 뒷면
-    (4, 5), (5, 6), (6, 7), (7, 4),  # 앞면
-    (0, 4), (1, 5), (2, 6), (3, 7),  # 앞뒤 연결
-)
 
 
 class Rendering:
@@ -123,26 +111,51 @@ class Rendering:
         glLoadIdentity()
 
     def _compile_chunk(self, chunk):
+        world = self._active_world
+        batches = defaultdict(list)
+
+        def add_face(pos, kind, face, mesh, turns=None):
+            name = "top" if face == 2 else "bottom" if face == -2 else "side"
+            tex_id = texture.get_texture(kind, name, pos=pos, seed=world.seed)
+            batches[tex_id, turns].append((mesh, pos))
+
+        cx, cy, cz = chunk.pos
+        for (x, y, z), kind in chunk.blocks2.items():
+            pos = (cx * 16 + x, cy * 16 + y, cz * 16 + z)
+            visible = visible_faces(world, pos, kind)
+            if not visible:
+                continue
+            shaded = 2 in visible and world.under_canopy(*pos)
+            for face in visible:
+                turns = inner_corners(world, pos, face, visible)
+                add_face(pos, kind, face, face_mesh(face, visible, shaded, turns), turns)
+            for neighbor, face, u, v in edge_caps(world, pos, visible):
+                shaded = face == 2 and world.under_canopy(*neighbor)
+                add_face(neighbor, world.get_kind(neighbor), face, cap_mesh(face, u, v, shaded))
+
+        # 같은 텍스처의 면을 한 번에 전송한다. 정점 배열은 청크 목록을 만들 때만 필요하다.
         list_id = glGenLists(1)
+        glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT)
         glNewList(list_id, GL_COMPILE)
-        for x, y, z in chunk.blocks:
-            kind = chunk.get_kind((x, y, z))
-            wx, wy, wz = chunk.pos[0] * 16 + x, chunk.pos[1] * 16 + y, chunk.pos[2] * 16 + z
-            for (dx, dy, dz), idx, face_name in FACE_DEFS:
-                neighbor = (wx + dx, wy + dy, wz + dz)
-                other = self._active_world.get_kind(neighbor)
-                if other is not None and (other == kind or not BLOCKS[other].transparent):
-                    continue
-                tex_id = texture.get_texture(kind, face_name)
-                # 청크를 만들 때만 면 방향과 잎 아래 그늘을 계산한다.
-                if dy > 0:
-                    shade = 0.70 if self._active_world.under_canopy(wx, wy, wz) else 1.0
-                elif dy < 0:
-                    shade = 0.58
+        try:
+            for (tex_id, turns), batch in batches.items():
+                meshes, positions = zip(*batch)
+                vertices = np.stack(meshes)
+                vertices[:, :, 5:] += np.asarray(positions, dtype=np.float32)[:, None, :]
+                quads = CAP_QUADS if turns is None else face_quads(turns)
+                offsets = np.arange(len(batch), dtype=np.uint32) * vertices.shape[1]
+                indices = offsets[:, None] + quads
+                if tex_id is not None:
+                    glEnable(GL_TEXTURE_2D)
+                    glBindTexture(GL_TEXTURE_2D, tex_id)
                 else:
-                    shade = 0.79 if dx else 0.92
-                self._draw_face(wx, wy, wz, idx, tex_id, shade)
-        glEndList()
+                    glDisable(GL_TEXTURE_2D)
+                    vertices[:, :, 2:5] = np.asarray(FALLBACK_COLOR) / 255.0
+                glInterleavedArrays(GL_T2F_C3F_V3F, 0, vertices)
+                glDrawElements(GL_QUADS, indices.size, GL_UNSIGNED_INT, indices)
+        finally:
+            glEndList()
+            glPopClientAttrib()
         return list_id
 
     def _draw_item_icon(self, item, rotation):
@@ -197,71 +210,24 @@ class Rendering:
             glVertex3f(vx, vy, vz)
         glEnd()
 
-    def _draw_face(self, x, y, z, idx, tex_id, shade):
-        v = [
-            (x - 0.5, y - 0.5, z - 0.5),  # 0
-            (x + 0.5, y - 0.5, z - 0.5),  # 1
-            (x + 0.5, y + 0.5, z - 0.5),  # 2
-            (x - 0.5, y + 0.5, z - 0.5),  # 3
-            (x - 0.5, y - 0.5, z + 0.5),  # 4
-            (x + 0.5, y - 0.5, z + 0.5),  # 5
-            (x + 0.5, y + 0.5, z + 0.5),  # 6
-            (x - 0.5, y + 0.5, z + 0.5),  # 7
-        ]
-
-        if tex_id is not None:
-            glEnable(GL_TEXTURE_2D)
-            glBindTexture(GL_TEXTURE_2D, tex_id)
-            glColor3f(shade, shade, shade)
-        else:
-            glDisable(GL_TEXTURE_2D)
-            r, g, b = FALLBACK_COLOR
-            glColor3f(r / 255, g / 255, b / 255)
-
-        glBegin(GL_QUADS)
-        for (u, vv), i in zip(FACE_UV, idx):
-            vx, vy, vz = v[i]
-            cxs, cys, czs = vx, vy, vz
-
-            if tex_id is not None:
-                glTexCoord2f(u, vv)
-
-            # math3의 카메라 좌표계는 "카메라 앞 = +z" 인데
-            # OpenGL 기본 카메라는 "카메라 앞 = -z" 이므로 z 부호만 뒤집어줍니다.
-            glVertex3f(cxs, cys, czs)
-        glEnd()
-
     def draw_block_wireframe(self, cx, cy, cz, yaw, pitch, block_pos, color=(0, 0, 0)):
-        """block_pos(그 블록의 (x, y, z))에 검은 테두리 큐브를 그려서
-        '지금 보고 있는 블록'을 표시합니다. raycast.py의 hit 결과를 그대로 넣어주면 됩니다."""
-        x, y, z = block_pos
-        # 블록 표면(0.5)보다 살짝 크게(0.501) 그려야 선이 표면과 딱 겹쳐서
-        # 깜빡이는 현상(Z-fighting)이 생기지 않습니다.
-        s = 0.501
-        v = [
-            (x - s, y - s, z - s),  # 0
-            (x + s, y - s, z - s),  # 1
-            (x + s, y + s, z - s),  # 2
-            (x - s, y + s, z - s),  # 3
-            (x - s, y - s, z + s),  # 4
-            (x + s, y - s, z + s),  # 5
-            (x + s, y + s, z + s),  # 6
-            (x - s, y + s, z + s),  # 7
-        ]
-
+        """조준한 블록의 실제 곡면 가장자리를 따라 윤곽선을 그린다."""
+        kind = self._active_world.get_kind(block_pos)
+        visible = visible_faces(self._active_world, block_pos, kind)
+        rotation = math3.rotation_matrix(yaw, pitch)
+        offset = np.asarray(block_pos) - (cx, cy, cz)
         glDisable(GL_TEXTURE_2D)
-        r, g, b = color
-        glColor3f(r / 255, g / 255, b / 255)
+        glColor3f(*(channel / 255 for channel in color))
         glLineWidth(2.0)
-
-        glBegin(GL_LINES)
-        for a, b_idx in CUBE_EDGES:
-            for i in (a, b_idx):
-                vx, vy, vz = v[i]
-                cxs, cys, czs = math3.world_to_screen(cx, cy, cz, vx, vy, vz, yaw, pitch)
-                glVertex3f(cxs, cys, -czs)
-        glEnd()
-
+        for face in visible:
+            turns = inner_corners(self._active_world, block_pos, face, visible)
+            edge = face_mesh(face, visible, turns=turns)[face_outline(turns), 5:]
+            # 표면보다 살짝 크게 그려서 깊이 충돌을 피한다.
+            points = (edge * 1.003 + offset) @ rotation.T
+            glBegin(GL_LINE_LOOP)
+            for x, y, z in points:
+                glVertex3f(x, y, -z)
+            glEnd()
 
     def draw_surface(self, surface):
         # Surface를 OpenGL 텍스처로 변환

@@ -1,4 +1,5 @@
 import math
+from itertools import combinations
 
 from blocks import BLOCKS
 from mob import Follower
@@ -58,10 +59,13 @@ class World:
             below = (cpos[0], cpos[1] - 1, cpos[2])
             if below in self.chunks:
                 self.dirty_chunks.add(below)
-        for axis, coord in enumerate(bpos):
-            if coord in (0, 15):
+        # ㄱ자 안쪽 곡면과 양쪽 끝은 꼭짓점 하나를 공유하는 청크까지 참조한다.
+        edges = [i for i, coord in enumerate(bpos) if coord in (0, 15)]
+        for size in range(1, len(edges) + 1):
+            for axes in combinations(edges, size):
                 neighbor = list(cpos)
-                neighbor[axis] += -1 if coord == 0 else 1
+                for axis in axes:
+                    neighbor[axis] += -1 if bpos[axis] == 0 else 1
                 neighbor = tuple(neighbor)
                 if neighbor in self.chunks:
                     self.dirty_chunks.add(neighbor)

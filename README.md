@@ -133,9 +133,22 @@ Unused ingredients return to storage when you close the inventory. If storage is
 | `solid`, `transparent` | 각각 충돌 여부와 인접한 블록의 면을 가릴지 결정한다. 반투명 효과는 별도 렌더링이 필요하다. |
 | `tool`, `light` | 권장 도구와 밝기 정보를 기록한다. 현재 도구별 속도 보정과 발광 효과는 적용되지 않는다. |
 
-새 그림은 `textures/` 아래에 PNG로 저장하고 프로젝트 루트 기준 경로를 쓴다. 기존 블록은 16×16 픽셀이다.
+블록 각 면, 아이템 아이콘, 몹 각 면은 **64×64 픽셀 PNG**로 만든다. 아이템의 배경은 투명하게 둔다.
+파일은 `textures/` 아래에 저장하고 프로젝트 루트 기준 경로를 쓴다. 전체 화면에 표시하는 타이틀 배경은 원본 해상도를 유지한다.
 블록을 등록하면 설치할 수 있고, 제작하려면 3단계에서 제작법을 연결한다.
 자연 생성은 [terrain.py](terrain.py)의 `_column()`이나 `ORES`, 나무는 [trees.py](trees.py)에서 따로 지정한다.
+
+**한 블록에 여러 무늬를 쓰려면** [blocks.py](blocks.py)의 `TEXTURE_VARIANTS`에 기본 이미지 경로를 키로 두고 `(이미지 경로, 가중치)`를 나열한다.
+월드 시드와 블록 좌표로 무늬를 정하므로 같은 자리에 다시 설치해도 무늬가 같다. 아이콘과 떨어진 블록은 기본 그림을 쓴다.
+
+흙과 잔디는 `SOIL_PATTERNS`에 `(흙 그림, 잔디 옆면 그림, 가중치)`를 한 쌍으로 등록한다.
+기본 흙 60%, 잔자갈 25%, 실뿌리 15%이며, 잔디 옆면과 아랫면은 같은 종류의 흙을 쓴다.
+새 잔디 옆면은 해당 흙 그림의 위쪽 24픽셀에 풀잎과 뿌리를 겹치고, 아래 40픽셀은 흙과 동일하게 유지하면 밑의 흙 블록과 자연스럽게 이어진다.
+
+**블록 모서리의 둥근 정도**는 [block_mesh.py](block_mesh.py)의 `ROUND_RADIUS`로 조절한다.
+기본 반지름은 한 변의 18%인 `0.18`이다. `0`으로 설정하고 게임을 다시 실행하면 직각으로 돌아간다.
+두 면이 드러난 바깥 모서리를 둥글게 그린다. 한 평면에서 블록 세 개가 ㄱ자로 놓이고 세 블록의 면이 모두 드러나면 안쪽 모서리도 곡면으로 잇는다.
+대각선의 빈칸을 채우면 평면으로 돌아간다. 충돌·설치·채굴 판정은 기존 격자를 유지한다.
 
 ### 2. 일반 아이템
 
@@ -260,6 +273,7 @@ python main.py
 ├── entity.py        # Block entity physics and collision
 ├── raycast.py       # DDA-based raycasting
 ├── rendering.py     # OpenGL rendering
+├── block_mesh.py    # Rounded edges, inner corners and block outlines
 ├── texture.py       # Texture loading and management
 ├── rect3.py         # 3D collision rectangles
 ├── math3.py         # 3D mathematical operations

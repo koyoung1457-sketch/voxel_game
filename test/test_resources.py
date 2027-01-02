@@ -5,12 +5,27 @@ from unittest.mock import Mock, patch
 
 import pygame
 
-from blocks import BLOCKS
+from blocks import BLOCKS, TEXTURE_VARIANTS
 from crafting import smelt
 from gameplay import Gameplay
 from inventory import Inventory
 from items import ITEMS, ItemStack, ItemType
+from mob import MOB_TEXTURES
 from world import World
+
+
+class TextureSizeTests(unittest.TestCase):
+    def test_all_game_textures_are_64px(self):
+        root = Path(__file__).resolve().parents[1]
+        paths = {path for block in BLOCKS.values() for path in block.texture.values()}
+        paths.update(path for variants in TEXTURE_VARIANTS.values() for path, _ in variants)
+        paths.update(item.icon for item in ITEMS.values())
+        paths.update(path for faces in MOB_TEXTURES.values() for path in faces.values())
+        for path in paths:
+            with self.subTest(path=path):
+                image = pygame.image.load(str(root / path))
+                self.assertEqual(image.get_size(), (64, 64))
+                self.assertTrue(image.get_bounding_rect())
 
 
 class ResourceTests(unittest.TestCase):

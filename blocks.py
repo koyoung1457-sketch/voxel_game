@@ -40,13 +40,27 @@ class BlockData:
 
 
 DIRT = "textures/dirt.png"
+GRASS_SIDE = "textures/grass_side.png"
 OAK_LOG_TOP = "textures/oak_log_top.png"
+
+# 잔디 옆면과 아랫면이 같은 흙 무늬를 쓰도록 두 이미지의 순서와 가중치를 맞춘다.
+SOIL_PATTERNS = (
+    (DIRT, GRASS_SIDE, 60),
+    ("textures/dirt_pebbles.png", "textures/grass_side_pebbles.png", 25),
+    ("textures/dirt_roots.png", "textures/grass_side_roots.png", 15),
+)
+
+# 기본 이미지 경로별로 월드에 표시할 (이미지, 가중치)를 등록한다.
+TEXTURE_VARIANTS = {
+    DIRT: tuple((soil, weight) for soil, _, weight in SOIL_PATTERNS),
+    GRASS_SIDE: tuple((side, weight) for _, side, weight in SOIL_PATTERNS),
+}
 
 BLOCKS = {
     "dirt": BlockData("흙", {"all": DIRT}, hardness=0.5, tool="shovel"),
     "grass": BlockData(
         "잔디 블록",
-        {"top": "textures/grass_top.png", "side": "textures/grass_side.png", "bottom": DIRT},
+        {"top": "textures/grass_top.png", "side": GRASS_SIDE, "bottom": DIRT},
         hardness=0.6, tool="shovel",
     ),
     "stone": BlockData("돌", {"all": "textures/stone.png"}, hardness=1.5, tool="pickaxe"),
